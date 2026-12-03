@@ -3,8 +3,8 @@
 
   // Edit this block when you start a project.
   const DEFAULTS = Object.freeze({
-    namespace: "starter",
-    label: "Project Starter JS",
+    namespace: "vantra",
+    label: "Vantra JS",
     environment: "live",
     localBase: "http://127.0.0.1:5500",
     probeTimeout: 900,

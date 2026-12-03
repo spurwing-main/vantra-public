@@ -3,7 +3,7 @@ import { JSDOM } from "jsdom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const code = readFileSync("loader.js", "utf8");
-const loaderSource = "https://cdn.jsdelivr.net/gh/spurwing-main/project-starter@1234567890abcdef1234567890abcdef12345678/loader.js";
+const loaderSource = "https://cdn.jsdelivr.net/gh/spurwing-main/vantra-public@1234567890abcdef1234567890abcdef12345678/loader.js";
 
 async function runLoader({ source = loaderSource, data = {} } = {}) {
   Object.defineProperty(document, "currentScript", {
@@ -26,7 +26,7 @@ describe("loader", () => {
     document.body.innerHTML = "";
     document.documentElement.className = "";
     delete document.documentElement.dataset.projectNamespace;
-    delete window.starter;
+    delete window.vantra;
   });
 
   it("loads the bundle from the loader commit", async () => {
@@ -35,9 +35,9 @@ describe("loader", () => {
 
     const bundle = document.head.querySelector('script[type="module"]');
     expect(bundle.src).toBe(
-      "https://cdn.jsdelivr.net/gh/spurwing-main/project-starter@1234567890abcdef1234567890abcdef12345678/dist/bundle.js"
+      "https://cdn.jsdelivr.net/gh/spurwing-main/vantra-public@1234567890abcdef1234567890abcdef12345678/dist/bundle.js"
     );
-    expect(window.starter.boot.commit).toBe("1234567890abcdef1234567890abcdef12345678");
+    expect(window.vantra.boot.commit).toBe("1234567890abcdef1234567890abcdef12345678");
   });
 
   it("loads no bundle and shows the page when its own address has no commit", async () => {
@@ -47,15 +47,15 @@ describe("loader", () => {
 
     expect(document.head.querySelector('script[type="module"]')).toBeNull();
     expect(error).toHaveBeenCalledOnce();
-    expect(document.documentElement.classList.contains("starter-ready")).toBe(true);
-    expect(document.documentElement.classList.contains("starter-loading")).toBe(false);
+    expect(document.documentElement.classList.contains("vantra-ready")).toBe(true);
+    expect(document.documentElement.classList.contains("vantra-loading")).toBe(false);
   });
 
   it.each([
-    "https://cdn.jsdelivr.net/gh/spurwing-main/project-starter@main/loader.js",
-    "https://cdn.jsdelivr.net/gh/spurwing-main/project-starter@latest/loader.js",
-    "https://cdn.jsdelivr.net/gh/spurwing-main/project-starter@1234567/loader.js",
-    "https://evil.example/gh/spurwing-main/project-starter@1234567890abcdef1234567890abcdef12345678/loader.js",
+    "https://cdn.jsdelivr.net/gh/spurwing-main/vantra-public@main/loader.js",
+    "https://cdn.jsdelivr.net/gh/spurwing-main/vantra-public@latest/loader.js",
+    "https://cdn.jsdelivr.net/gh/spurwing-main/vantra-public@1234567/loader.js",
+    "https://evil.example/gh/spurwing-main/vantra-public@1234567890abcdef1234567890abcdef12345678/loader.js",
   ])("refuses a loader address that is not a full commit on jsDelivr: %s", async (source) => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     window.history.replaceState({}, "", "/?env=live");
@@ -63,7 +63,7 @@ describe("loader", () => {
 
     expect(document.head.querySelector('script[type="module"]')).toBeNull();
     expect(error).toHaveBeenCalledOnce();
-    expect(document.documentElement.classList.contains("starter-ready")).toBe(true);
+    expect(document.documentElement.classList.contains("vantra-ready")).toBe(true);
   });
 
   it("logs the local server's error text", async () => {
@@ -84,7 +84,7 @@ describe("loader", () => {
     const bundle = document.head.querySelector('script[type="module"]');
     bundle.onload();
 
-    expect(log).toHaveBeenCalledWith("[starter] JS bundle loaded", {
+    expect(log).toHaveBeenCalledWith("[vantra] JS bundle loaded", {
       environment: "live",
       source: "live",
       url: bundle.src,
@@ -107,10 +107,10 @@ describe("loader", () => {
     window.history.replaceState({}, "", "/?env=live");
     await runLoader();
 
-    expect(document.documentElement.classList.contains("starter-loading")).toBe(true);
+    expect(document.documentElement.classList.contains("vantra-loading")).toBe(true);
     vi.advanceTimersByTime(4000);
-    expect(document.documentElement.classList.contains("starter-ready")).toBe(true);
-    expect(document.documentElement.classList.contains("starter-loading")).toBe(false);
+    expect(document.documentElement.classList.contains("vantra-ready")).toBe(true);
+    expect(document.documentElement.classList.contains("vantra-loading")).toBe(false);
   });
 
   it("uses the live bundle if the local module load fails", async () => {
@@ -159,8 +159,8 @@ describe("loader", () => {
     document.head.querySelector('script[type="module"]').onerror();
     expect(document.head.querySelectorAll('script[type="module"]')).toHaveLength(1);
     vi.advanceTimersByTime(4000);
-    expect(document.documentElement.classList.contains("starter-ready")).toBe(true);
-    expect(document.documentElement.classList.contains("starter-loading")).toBe(false);
+    expect(document.documentElement.classList.contains("vantra-ready")).toBe(true);
+    expect(document.documentElement.classList.contains("vantra-loading")).toBe(false);
   });
 
   it("uses the pinned live bundle when a requested local probe fails", async () => {
@@ -172,13 +172,13 @@ describe("loader", () => {
   });
 
   it("reads a stored environment on staging", async () => {
-    window.sessionStorage.setItem("starter_environment", "live");
+    window.sessionStorage.setItem("vantra_environment", "live");
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
     await runLoader();
 
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(window.starter.boot.environment).toBe("live");
+    expect(window.vantra.boot.environment).toBe("live");
     expect(document.querySelector("[data-loader-panel]")).not.toBeNull();
   });
 });
@@ -196,13 +196,13 @@ describe("code source boundaries", () => {
     Object.defineProperty(dom.window.document, "currentScript", {
       value: { src: loaderSource, dataset: data },
     });
-    if (stored) dom.window.sessionStorage.setItem("starter_environment", stored);
+    if (stored) dom.window.sessionStorage.setItem("vantra_environment", stored);
     let source = defaultsBase ? code.replace('localBase: "http://127.0.0.1:5500"', `localBase: ${JSON.stringify(defaultsBase)}`) : code;
     if (defaultsEnvironment) source = source.replace('environment: "live"', `environment: ${JSON.stringify(defaultsEnvironment)}`);
     dom.window.eval(source);
     for (let step = 0; step < 8; step += 1) await Promise.resolve();
     const urls = [...dom.window.document.querySelectorAll('script[type="module"]')].map((script) => script.src);
-    const config = dom.window.starter.boot;
+    const config = dom.window.vantra.boot;
     const panel = Boolean(dom.window.document.querySelector("[data-loader-panel]"));
     dom.window.close();
     return { fetchMock, urls, config, panel };

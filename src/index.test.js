@@ -17,8 +17,8 @@ describe("site entry", () => {
     bootModules.mockResolvedValue(undefined);
     Object.defineProperty(document, "readyState", { configurable: true, value: "complete" });
     document.documentElement.className = "";
-    document.documentElement.dataset.projectNamespace = "starter";
-    window.starter = { boot: { ready: vi.fn() } };
+    document.documentElement.dataset.projectNamespace = "vantra";
+    window.vantra = { boot: { ready: vi.fn() } };
   });
 
   it("logs when all module start attempts finish", async () => {
@@ -27,14 +27,14 @@ describe("site entry", () => {
     await import("./index.js");
     document.dispatchEvent(new Event("DOMContentLoaded"));
 
-    expect(log).toHaveBeenCalledWith("[starter] JS ready", {
+    expect(log).toHaveBeenCalledWith("[vantra] JS ready", {
       modules: ["example"],
     });
   });
   it("calls loader ready and logs only after startup settles", async () => {
     let finish;
     bootModules.mockImplementation(() => new Promise((resolve) => { finish = resolve; }));
-    const { ready } = window.starter.boot;
+    const { ready } = window.vantra.boot;
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
     await import("./index.js");
     expect(bootModules).toHaveBeenCalledOnce();
@@ -43,7 +43,7 @@ describe("site entry", () => {
     finish();
     await Promise.resolve();
     expect(ready).toHaveBeenCalledOnce();
-    expect(log).toHaveBeenCalledWith("[starter] JS ready", { modules: ["example"] });
+    expect(log).toHaveBeenCalledWith("[vantra] JS ready", { modules: ["example"] });
   });
 
 });

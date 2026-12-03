@@ -1,4 +1,4 @@
-# Webflow site code
+# Vantra website code
 
 Site JavaScript, a commit-pinned loader and modules to copy into a project.
 
@@ -12,21 +12,9 @@ dev.mjs           local server
 tag.mjs           pinned script tag
 ```
 
-## Start a project
+## Project setup
 
-1. Create a fresh repository from the template without its Git history.
-2. Set package.json name; README title; loader namespace and label; and
-   matching identity expectations in tests. Keep the lockfile in sync. Before: package/namespace `project-starter` / `starter`.
-   After: the client’s package name / short project name. See
-   [loader settings](docs/loader.md#configuration).
-3. Run `npm install`. Copy needed modules and tests from `library/` into
-   `src/modules/`. Retain their Webflow setup notes under `docs/` before removing
-   unused library copies.
-4. Put each independent behaviour in `src/modules/` and register it under the
-   [module instructions](docs/modules.md). Keep ordinary
-   styling editable in Webflow; add focused tests for complex or high-risk code.
-5. Run existing tests and build. Commit source and generated bundle together;
-   never edit `dist/bundle.js` by hand.
+This repository starts from the shared code template. The loader namespace is `vantra`. Copy modules from `library/` into `src/modules/` when the site needs them, and keep their setup notes in `docs/`. Run the tests and build before committing code.
 
 ## Commands
 
