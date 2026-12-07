@@ -3,7 +3,8 @@
    stay still. The columns are built resting on the final digits, so the figure reads right before and
    if the roll never runs; screen readers get the figure as one visually hidden text and the columns
    are hidden from them. Without the script, or with reduced motion, the plain text stays.
-   The look (mask height, column stack) is CSS in the global-reach embed. */
+   Widths are in em and the roll in %, so a resize mid-roll keeps the columns on the glyphs; when the roll
+   ends the plain text comes back. The look (mask height, column stack) is CSS in the global-reach embed. */
 import { animate, inView } from "motion";
 
 const SELECTOR = "[data-odometer], .global-reach .stat_number";
@@ -29,7 +30,8 @@ export function buildOdometer(el) {
       lefts.push(i < text.length ? r.left : r.right);
     }
   }
-  const advance = (i) => (lefts.length ? lefts[i + 1] - lefts[i] : 0);
+  const size = parseFloat(getComputedStyle(el).fontSize) || 16;
+  const advance = (i) => (lefts.length ? (lefts[i + 1] - lefts[i]) / size : 0);
   el.textContent = "";
   // The figure as text for screen readers (aria-label is not read on a paragraph); the columns are hidden.
   const label = document.createElement("span");
@@ -43,7 +45,7 @@ export function buildOdometer(el) {
     if (/\d/.test(char)) {
       part.className = "odometer_digit";
       const w = advance(index);
-      if (w > 0) part.style.width = `${w}px`;
+      if (w > 0) part.style.width = `${w}em`;
       const column = document.createElement("span");
       column.className = "odometer_column";
       column.textContent = "01234567890123456789"; // two turns: every digit rolls a full cycle
@@ -70,6 +72,7 @@ export function initCounters(root = document) {
 function build(root) {
   for (const el of root.querySelectorAll(SELECTOR)) {
     if (el.hasAttribute("data-odometer-ready")) continue;
+    const text = el.textContent.trim();
     const columns = buildOdometer(el);
     if (!columns.length) continue;
     const stop = inView(
@@ -78,13 +81,14 @@ function build(root) {
         stop();
         // Right to left, as an odometer: the last digit starts first. Each rolls up from 0 through a
         // full turn and lands on its digit, so a 0 visibly rolls too.
-        columns.forEach((column, i) =>
+        const rolls = columns.map((column, i) =>
           animate(
             column,
             { transform: [at(0), at(Number(column.dataset.digit) + 10)] },
             { duration: 1.2, ease: EASE, delay: 0.2 + (columns.length - 1 - i) * 0.06 },
           ),
         );
+        Promise.all(rolls).then(() => { el.textContent = text; });
       },
       { amount: 0.6 },
     );
