@@ -11,6 +11,7 @@ import { initVideo } from "./video.js";
 import { initHeroVideo } from "./hero-video.js";
 import { initFooterYear } from "./footer-year.js";
 import { initReveal } from "./reveal.js";
+import { initPress } from "./press.js";
 
 export const modules = [
   { name: "nav", init: initNav },
@@ -25,5 +26,6 @@ export const modules = [
   { name: "video", init: initVideo },
   { name: "heroVideo", init: initHeroVideo },
   { name: "footerYear", init: initFooterYear },
+  { name: "press", init: initPress },
   { name: "reveal", init: initReveal },
 ];

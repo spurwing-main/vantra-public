@@ -1,7 +1,15 @@
+import { animate } from "motion";
+
+const EASE = [0.16, 1, 0.3, 1]; // --ease-out
+const token = (name) => {
+  const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  return v.endsWith("ms") ? parseFloat(v) / 1000 : parseFloat(v) || 0.3;
+};
+
 // Accordions (FAQ lists and How we work steps): each list ([data-accordion="component"])
 // opens and closes its own items. Without this script every answer stays open and readable.
 // A closed answer is hidden="until-found": out of the tab order, but find-in-page still
-// reaches it and opens its item. The fold, fade and timings are CSS (misc and motion embeds).
+// reaches it and opens its item. The fold height is Motion (below); the fade and timings are CSS (misc, motion).
 // Opening one item and closing the other happen in the same frame; while they move, the
 // clicked question is held where it was on screen, so the page does not jump.
 // A list inside [data-accordion-open-first] starts with its first item open. When its section
@@ -15,11 +23,6 @@
 let count = 0;
 
 
-const settle = (el, done) => {
-  const running = el.getAnimations({ subtree: true }).filter((a) => a.playState !== "finished");
-  if (!running.length) return done();
-  Promise.allSettled(running.map((a) => a.finished)).then(done);
-};
 
 export function initAccordions(root = document) {
   for (const list of root.querySelectorAll('[data-accordion="component"]:not([data-accordion-init])')) {
@@ -58,18 +61,43 @@ export function initAccordions(root = document) {
       shown = part.image;
     };
 
+    // Heights are driven by Motion (interruptible: a new click starts from wherever the fold is). The CSS keeps
+    // the folded and open looks; [data-accordion-motion] turns its own height transition off, and while an item
+    // closes [data-accordion-closing] keeps its text laid out so it folds away rather than vanishing.
+    const still = matchMedia("(prefers-reduced-motion: reduce)");
+    list.setAttribute("data-accordion-motion", "");
+    const fold = (part, open, from, after) => {
+      const { panel, item } = part;
+      const instant = !list.hasAttribute("data-accordion-ready") || still.matches || item.hasAttribute("data-accordion-instant");
+      item.toggleAttribute("data-accordion-closing", !open && !instant);
+      panel.style.height = "";
+      const to = open ? panel.getBoundingClientRect().height : 0;
+      if (instant || from === to) {
+        item.removeAttribute("data-accordion-closing");
+        after?.();
+        return;
+      }
+      panel.style.height = `${from}px`;
+      part.anim = animate(panel, { height: [`${from}px`, `${to}px`] }, { duration: token("--motion-base"), ease: EASE });
+      part.anim.then(() => {
+        if (item.dataset.accordionOpen !== String(open)) return;
+        panel.style.height = "";
+        item.removeAttribute("data-accordion-closing");
+        after?.();
+      });
+    };
+
     const set = (part, open) => {
       if (!open && part.panel.contains(document.activeElement)) part.trigger.focus();
+      // Where the fold is now (mid-way, if it is still moving), before the state changes the layout.
+      part.anim?.stop();
+      const from = part.panel.getBoundingClientRect().height;
       if (open) part.inner.removeAttribute("hidden");
       part.item.dataset.accordionOpen = String(open);
       part.trigger.setAttribute("aria-expanded", String(open));
-      if (!open) {
-        const hide = () => {
-          if (part.item.dataset.accordionOpen === "false") part.inner.setAttribute("hidden", "until-found");
-        };
-        if (list.hasAttribute("data-accordion-ready")) settle(part.panel, hide);
-        else hide();
-      }
+      fold(part, open, from, open ? null : () => {
+        if (part.item.dataset.accordionOpen === "false") part.inner.setAttribute("hidden", "until-found");
+      });
     };
 
     // Hold the clicked question still while the items above it fold: whenever the fold moves it
