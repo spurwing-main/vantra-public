@@ -19,7 +19,7 @@ describe("counters", () => {
     const el = document.querySelector("p");
     const columns = buildOdometer(el);
     expect(columns.map((c) => c.dataset.digit)).toEqual(["1", "0", "0"]);
-    expect(columns[0].style.transform).toBe("translateY(-10%)");
+    expect(columns[0].style.transform).toBe("translateY(-55%)");
     expect(el.querySelector(".odometer_sign").textContent).toBe("+");
     expect(el.querySelector(".odometer_label").textContent).toBe("100+");
     expect([...el.children].filter((c) => c.getAttribute("aria-hidden") === "true")).toHaveLength(4);
