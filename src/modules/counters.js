@@ -15,6 +15,21 @@ export function buildOdometer(el) {
   const text = el.textContent.trim();
   if (!/\d/.test(text)) return [];
   el.setAttribute("data-odometer-ready", "");
+  // Each character's advance in the plain text (letter-spacing included), so the columns sit exactly where the
+  // static glyphs did: no gaps, no shift.
+  const node = el.firstChild;
+  const range = document.createRange();
+  const lefts = [];
+  if (node?.nodeType === 3) {
+    const offset = node.textContent.indexOf(text);
+    for (let i = 0; i <= text.length; i++) {
+      range.setStart(node, offset + Math.min(i, text.length - 1));
+      range.setEnd(node, offset + Math.min(i, text.length - 1) + 1);
+      const r = range.getBoundingClientRect();
+      lefts.push(i < text.length ? r.left : r.right);
+    }
+  }
+  const advance = (i) => (lefts.length ? lefts[i + 1] - lefts[i] : 0);
   el.textContent = "";
   // The figure as text for screen readers (aria-label is not read on a paragraph); the columns are hidden.
   const label = document.createElement("span");
@@ -22,11 +37,13 @@ export function buildOdometer(el) {
   label.textContent = text;
   el.append(label);
   const columns = [];
-  for (const char of text) {
+  [...text].forEach((char, index) => {
     const part = document.createElement("span");
     part.setAttribute("aria-hidden", "true");
     if (/\d/.test(char)) {
       part.className = "odometer_digit";
+      const w = advance(index);
+      if (w > 0) part.style.width = `${w}px`;
       const column = document.createElement("span");
       column.className = "odometer_column";
       column.textContent = "01234567890123456789"; // two turns: every digit rolls a full cycle
@@ -39,12 +56,18 @@ export function buildOdometer(el) {
       part.textContent = char;
     }
     el.append(part);
-  }
+  });
   return columns;
 }
 
 export function initCounters(root = document) {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  // Measure the glyphs in the web font, not a fallback.
+  const fonts = document.fonts?.ready ?? Promise.resolve();
+  return fonts.then(() => build(root));
+}
+
+function build(root) {
   for (const el of root.querySelectorAll(SELECTOR)) {
     if (el.hasAttribute("data-odometer-ready")) continue;
     const columns = buildOdometer(el);

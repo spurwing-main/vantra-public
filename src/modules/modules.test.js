@@ -25,14 +25,14 @@ describe("counters", () => {
     expect([...el.children].filter((c) => c.getAttribute("aria-hidden") === "true")).toHaveLength(4);
   });
 
-  it("starts once and leaves the text alone under reduced motion", () => {
+  it("starts once and leaves the text alone under reduced motion", async () => {
     document.body.innerHTML = '<p data-odometer>11</p>';
-    initCounters();
-    initCounters();
+    await initCounters();
+    await initCounters();
     expect(document.querySelectorAll(".odometer_column")).toHaveLength(2);
     document.body.innerHTML = '<p data-odometer>5</p>';
     stubBrowser({ reduced: true });
-    initCounters();
+    await initCounters();
     expect(document.querySelector("p").textContent).toBe("5");
   });
 });

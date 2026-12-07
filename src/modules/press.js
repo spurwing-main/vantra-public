@@ -1,4 +1,4 @@
-/* Press: buttons and nav pills give a little (to 97%) under a pointer or Enter/Space and spring back.
+/* Press: buttons, the menu button and (on desktop) the nav pills give a little (to 97%) under a pointer or Enter/Space and spring back.
    The size is the --press custom property, read by CSS (misc embed: scale: var(--press, 1)), so it never
    fights a hover transform. Reduced motion: nothing moves. */
 import { animate } from "motion";
@@ -14,7 +14,12 @@ export function initPress(root = document) {
     if (still.matches) return;
     animate(el, { "--press": value }, SPRING);
   };
-  const target = (event) => event.target.closest?.(SELECTOR);
+  // In the phone menu the links and Sectors are list rows, not pills: they stay still.
+  const desktop = matchMedia("(min-width: 992px)");
+  const target = (event) => {
+    const el = event.target.closest?.(SELECTOR);
+    return el && (desktop.matches || !el.matches(".nav_link, .nav_trigger")) ? el : null;
+  };
   let held = null;
   const release = () => {
     if (held) to(held, 1);
