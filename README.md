@@ -49,6 +49,18 @@ Release selection, deliberate Local mode and visibility recovery are described
 in the [loader reference](docs/loader.md). Production uses the pinned source.
 Content stays visible without the loading class. Check `readyTimeout` before release; recovery does not prove startup success.
 
+## Motion+
+
+`motion-plus` (used for heading line splits) installs from a local tarball, so no
+registry token reaches this repository. Fetch it once into the ignored `vendor/`
+folder, then run `npm install`:
+
+```sh
+curl -L -o vendor/motion-plus-6.0.0.tgz "https://api.motion.dev/registry.tgz?package=motion-plus&version=6.0.0&token=$MOTION_TOKEN"
+```
+
+Keep the token outside the repository.
+
 ## Repository files
 
 Commit `dist/`: the CDN serves its bundle. `.gitattributes` keeps text endings
