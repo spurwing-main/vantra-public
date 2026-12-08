@@ -1,6 +1,8 @@
 // Nav: dropdowns and the phone menu (below 992px). The script only sets state:
 // data-menu-open on .nav, data-open on each group, aria-expanded on each button.
-// The look and movement are in the misc CSS. The Edit nav page lays everything open instead.
+// Each nav starts once (setup.js). The look and movement are in the misc CSS. The Edit nav page lays everything open instead.
+import { setup } from "./setup.js";
+
 const desktop = () => matchMedia("(min-width: 992px)").matches;
 const mouse = () => desktop() && matchMedia("(hover: hover) and (pointer: fine)").matches;
 const focusables = (root) =>
@@ -9,8 +11,11 @@ const focusables = (root) =>
   );
 
 export function initNav(root = document) {
-for (const nav of root.querySelectorAll("[data-nav]:not([data-nav-ready])")) {
-  if (document.querySelector("[data-nav-edit]")) break;
+  if (document.querySelector("[data-nav-edit]")) return;
+  for (const nav of root.querySelectorAll("[data-nav]")) setup("nav", nav, ({ signal, keep }) => start(nav, signal, keep));
+}
+
+function start(nav, signal, keep) {
   const menu = nav.querySelector("[data-nav-menu]");
   const toggle = nav.querySelector("[data-nav-toggle]");
   const groups = [...nav.querySelectorAll("[data-nav-group]")];
@@ -49,26 +54,26 @@ for (const nav of root.querySelectorAll("[data-nav]:not([data-nav-ready])")) {
       if (!mouse()) return;
       clearTimeout(timer);
       timer = setTimeout(() => showGroup(group), openGroup ? 0 : 80);
-    });
+    }, { signal });
     group.addEventListener("mouseleave", () => {
       if (!mouse()) return;
       clearTimeout(timer);
       timer = setTimeout(() => showGroup(null), 120);
-    });
+    }, { signal });
 
     // Enter, Space or a tap toggles; a mouse click keeps a hovered group open.
     trigger.addEventListener("click", (event) => {
       clearTimeout(timer);
       const keyboard = event.detail === 0;
       showGroup(openGroup === group && (keyboard || !mouse()) ? null : group);
-    });
+    }, { signal });
 
     trigger.addEventListener("keydown", (event) => {
       if (event.key !== "ArrowDown") return;
       event.preventDefault();
       showGroup(group);
       requestAnimationFrame(() => focusables(panel)[0]?.focus());
-    });
+    }, { signal });
 
     panel.addEventListener("keydown", (event) => {
       if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
@@ -77,7 +82,7 @@ for (const nav of root.querySelectorAll("[data-nav]:not([data-nav-ready])")) {
       const at = items.indexOf(document.activeElement);
       const next = event.key === "ArrowDown" ? (items[at + 1] ?? items[0]) : (items[at - 1] ?? items.at(-1));
       next?.focus();
-    });
+    }, { signal });
   }
 
   // Phone menu: focus moves into it, stays in the nav while it is open and returns to the
@@ -104,11 +109,11 @@ for (const nav of root.querySelectorAll("[data-nav]:not([data-nav-ready])")) {
   showGroup(null);
   setMenu(false, false);
 
-  toggle.addEventListener("click", () => setMenu(!menuOpen()));
+  toggle.addEventListener("click", () => setMenu(!menuOpen()), { signal });
 
   menu.addEventListener("click", (event) => {
     if (menuOpen() && event.target.closest("a[href]")) setMenu(false, false);
-  });
+  }, { signal });
 
   nav.addEventListener("keydown", (event) => {
     if (event.key !== "Tab" || !menuOpen()) return;
@@ -117,7 +122,7 @@ for (const nav of root.querySelectorAll("[data-nav]:not([data-nav-ready])")) {
     if (document.activeElement !== edge) return;
     event.preventDefault();
     (event.shiftKey ? items.at(-1) : items[0]).focus();
-  });
+  }, { signal });
 
   // Escape closes an open dropdown first, then the phone menu.
   document.addEventListener("keydown", (event) => {
@@ -130,23 +135,23 @@ for (const nav of root.querySelectorAll("[data-nav]:not([data-nav-ready])")) {
       showGroup(null);
       if (hadFocus) triggerOf(group).focus();
     } else if (menuOpen()) setMenu(false);
-  });
+  }, { signal });
 
   nav.addEventListener("focusout", () =>
     setTimeout(() => {
       if (desktop() && !nav.contains(document.activeElement)) showGroup(null);
     }),
-  );
+  { signal });
 
   document.addEventListener("click", (event) => {
     if (desktop() && !nav.contains(event.target)) showGroup(null);
-  });
+  }, { signal });
 
-  matchMedia("(min-width: 992px)").addEventListener("change", () => setMenu(false, false));
+  matchMedia("(min-width: 992px)").addEventListener("change", () => setMenu(false, false), { signal });
 
   // Once the page leaves the top, the bar turns solid (CSS on data-scrolled in the nav-style embed).
   const setScrolled = () => nav.toggleAttribute("data-scrolled", scrollY > 8);
-  addEventListener("scroll", setScrolled, { passive: true });
+  addEventListener("scroll", setScrolled, { passive: true, signal });
   setScrolled();
   // Browsers restore the scroll position around load: match it before the bar may animate.
   const settle = () => {
@@ -154,8 +159,12 @@ for (const nav of root.querySelectorAll("[data-nav]:not([data-nav-ready])")) {
     requestAnimationFrame(() => requestAnimationFrame(() => nav.setAttribute("data-nav-settled", "")));
   };
   if (document.readyState === "complete") settle();
-  else addEventListener("load", settle, { once: true });
+  else addEventListener("load", settle, { once: true, signal });
 
   nav.setAttribute("data-nav-ready", "");
-}
+  keep(() => {
+    clearTimeout(timer);
+    nav.removeAttribute("data-nav-ready");
+    nav.removeAttribute("data-nav-settled");
+  });
 }

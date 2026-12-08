@@ -12,30 +12,57 @@ export function token(name, fallback = 0) {
   return value.endsWith("ms") ? number / 1000 : number;
 }
 
-// Set a start state now (so nothing shows before it moves) and take it off when the move ends.
+// A start state is data-reveal-start with --reveal-opacity and --reveal-transform; CSS applies them
+// ([data-reveal-start] { opacity: var(--reveal-opacity, 1); transform: var(--reveal-transform, none) }).
+export function hold(el, { opacity, transform } = {}) {
+  el.setAttribute("data-reveal-start", "");
+  if (opacity !== undefined) el.style.setProperty("--reveal-opacity", opacity);
+  if (transform !== undefined) el.style.setProperty("--reveal-transform", transform);
+}
+
+export function letGo(el) {
+  el.removeAttribute("data-reveal-start");
+  el.style.removeProperty("--reveal-opacity");
+  el.style.removeProperty("--reveal-transform");
+}
+
+// Set a start state now (so nothing shows before it moves) and take it off when the move ends,
+// with whatever Motion left inline. Returns the animation, so it can be stopped.
 export function from(elements, start, keyframes, options) {
   const list = [...elements];
   if (!list.length) return;
-  for (const el of list) Object.assign(el.style, start);
-  return animate(list, keyframes, options).then(() => {
-    for (const el of list) for (const key of Object.keys(start)) el.style[key] = "";
+  for (const el of list) hold(el, start);
+  const animation = animate(list, keyframes, options);
+  animation.then(() => {
+    for (const el of list) {
+      letGo(el);
+      for (const key of Object.keys(keyframes)) el.style[key] = "";
+    }
   });
+  return animation;
 }
 
 // Each target fires once when it comes into view; targets that come in during the same frame
-// are handed over together, so they can move as one group.
+// are handed over together, so they can move as one group. Returns a function that stops watching.
 export function inViewBatch(targets, onBatch, options) {
   let batch = [];
+  let frame = 0;
   const flush = () => {
+    frame = 0;
     const group = batch;
     batch = [];
     onBatch(group);
   };
-  for (const target of targets) {
+  const stops = [...targets].map((target) => {
     const stop = inView(target, () => {
       stop();
-      if (!batch.length) requestAnimationFrame(flush);
+      if (!batch.length) frame = requestAnimationFrame(flush);
       batch.push(target);
     }, options);
-  }
+    return stop;
+  });
+  return () => {
+    cancelAnimationFrame(frame);
+    for (const stop of stops) stop();
+  };
 }

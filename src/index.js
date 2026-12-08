@@ -7,7 +7,6 @@ project.modules = Object.fromEntries(modules.map((module) => [module.name, modul
 
 async function start() {
   await bootModules(modules);
-  project.boot.ready();
   console.log(`[${namespace}] JS ready`, {
     modules: Object.keys(project.modules),
   });

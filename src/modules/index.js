@@ -5,8 +5,11 @@ import { initFooterYear } from "./footer-year.js";
 import { initHeroVideo } from "./hero-video.js";
 
 // Start a module from its own file, only when `hook` matches something on the page.
-export const lazy = (hook, load, absent) => async (root = document) => {
-  if (!root.querySelector(hook)) return absent?.();
+// Tell the loader every start state is set.
+const ready = () => window[document.documentElement.dataset.projectNamespace]?.boot?.ready();
+
+export const lazy = (hook, load) => async (root = document) => {
+  if (!root.querySelector(hook)) return;
   const init = await load();
   return init(root);
 };
@@ -23,11 +26,11 @@ export const modules = [
   { name: "heroVideo", init: initHeroVideo },
   { name: "footerYear", init: initFooterYear },
   { name: "inView", init: lazy("[data-in-view-watch]", async () => (await import("./in-view.js")).initInView) },
-  // With nothing to reveal, the page is shown at once.
+  // The reveal sets the last start states; when it settles (or finds nothing to reveal) the loader swaps
+  // vantra-loading for vantra-ready.
   {
     name: "reveal",
-    init: lazy('[data-reveal]:not([data-reveal="off"]), [data-heading-reveal]:not([data-heading-reveal="off"])',
-      async () => (await import("./reveal.js")).initReveal,
-      () => document.documentElement.classList.add("reveal-ready")),
+    init: (root = document) => lazy('[data-reveal]:not([data-reveal="off"]), [data-heading-reveal]:not([data-heading-reveal="off"])',
+      async () => (await import("./reveal.js")).initReveal)(root).finally(ready),
   },
 ];

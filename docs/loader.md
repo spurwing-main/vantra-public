@@ -14,7 +14,7 @@ Edit `DEFAULTS` in `loader.js` when starting a project.
 | `environment` | Development default: `live` or `local` |
 | `localBase` | Local server or explicitly trusted tunnel base URL |
 | `probeTimeout` | Local check timeout; default 900ms |
-| `readyTimeout` | Visibility recovery timeout; default 4000ms |
+| `readyTimeout` | Visibility recovery timeout; default 1200ms |
 
 The loader reads the repository and commit from its own jsDelivr address.
 `npm run tag` generates the tag for the current commit. The loader requests
@@ -106,7 +106,8 @@ The bundle:
 
 1. Starts each module in list order.
 2. Waits collectively for all returned startup results to settle.
-3. Adds `data-modules-ready` and calls `ready()` after every startup attempt settles.
+3. Calls `ready()` once the reveal module has set every start state (or found
+   nothing to reveal), and adds `data-modules-ready` after every startup attempt settles.
 
 A thrown error or rejected promise is logged without stopping other modules from
 starting. The marker means the attempts settled, not that every module succeeded.

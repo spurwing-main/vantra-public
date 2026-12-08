@@ -9,10 +9,13 @@
      [data-reveal="group"] does the same for its items (direct children, or collection items inside it).
      Whatever comes into view in the same frame moves as one group, 80ms apart.
    - [data-reveal="off"], or anything inside .w-condition-invisible, is left alone.
-   Durations come from the motion tokens. CSS hides content until html.reveal-ready (at most 1.2s);
-   reduced motion skips all of it. splitText loads only when the page has a heading to split. */
+   Start states are data-reveal-start with --reveal-opacity and --reveal-transform (see motion.js).
+   CSS hides content while html.vantra-loading; once this has set every start state, the bundle tells
+   the loader, which swaps it for vantra-ready. Reduced motion skips all of it. splitText loads only
+   when the page has a heading to split. */
 import { animate, inView, stagger as spread } from "motion";
-import { EASE, EASE_EVEN, from, inViewBatch, token } from "./motion.js";
+import { EASE, EASE_EVEN, from, hold, inViewBatch, letGo, token } from "./motion.js";
+import { setup } from "./setup.js";
 
 const HEAD = '[data-heading-reveal]:not([data-heading-reveal="off"])';
 const SKIP = '.w-condition-invisible, [data-reveal="off"]';
@@ -26,69 +29,79 @@ export function groupItems(group) {
   }).filter((el) => !el.closest(SKIP));
 }
 
-export async function initReveal(root = document) {
-  const html = document.documentElement;
-  const done = () => html.classList.add("reveal-ready");
-  if (html.hasAttribute("data-reveal-init")) return;
-  html.setAttribute("data-reveal-init", "");
-  if (!matchMedia("(prefers-reduced-motion: no-preference)").matches) return done();
+export function initReveal(root = document) {
+  return setup("reveal", root, async ({ keep }) => {
+    if (!matchMedia("(prefers-reduced-motion: no-preference)").matches) return;
 
-  const reveal = token("--motion-reveal");
-  const stagger = token("--motion-stagger");
-  const intro = token("--motion-intro");
+    const reveal = token("--motion-reveal");
+    const stagger = token("--motion-stagger");
+    const intro = token("--motion-intro");
+    const started = [];
+    keep(() => started.forEach(letGo));
 
-  const late = { duration: reveal, ease: EASE, delay: spread(stagger, { startDelay: 0.6 }) };
-  from(root.querySelectorAll('[data-reveal="intro"]'),
-    { opacity: "0", transform: "translateY(16px)" }, { opacity: [0, 1], transform: ["translateY(16px)", "translateY(0px)"] }, late);
-  from(root.querySelectorAll('[data-reveal="intro-x"]'),
-    { opacity: "0", transform: "translateX(-12px)" }, { opacity: [0, 1], transform: ["translateX(-12px)", "translateX(0px)"] }, late);
-  from(root.querySelectorAll('[data-reveal="media"]'),
-    { transform: "scale(1.06)" }, { transform: ["scale(1.06)", "scale(1)"] }, { duration: intro, ease: EASE_EVEN });
+    const play = (elements, start, keyframes, options) => {
+      started.push(...elements);
+      keep(from(elements, start, keyframes, options));
+    };
+    const late = { duration: reveal, ease: EASE, delay: spread(stagger, { startDelay: 0.6 }) };
+    play(root.querySelectorAll('[data-reveal="intro"]'),
+      { opacity: "0", transform: "translateY(16px)" }, { opacity: [0, 1], transform: ["translateY(16px)", "translateY(0px)"] }, late);
+    play(root.querySelectorAll('[data-reveal="intro-x"]'),
+      { opacity: "0", transform: "translateX(-12px)" }, { opacity: [0, 1], transform: ["translateX(-12px)", "translateX(0px)"] }, late);
+    play(root.querySelectorAll('[data-reveal="media"]'),
+      { transform: "scale(1.06)" }, { transform: ["scale(1.06)", "scale(1)"] }, { duration: intro, ease: EASE_EVEN });
 
-  const singles = [...root.querySelectorAll('[data-reveal=""]')].filter((el) => !el.closest(SKIP));
-  const groups = [...root.querySelectorAll('[data-reveal="group"]')].filter((el) => !el.closest(SKIP));
-  const items = new Map([...singles.map((el) => [el, [el]]), ...groups.map((el) => [el, groupItems(el)])]);
-  for (const list of items.values()) for (const el of list) Object.assign(el.style, RISE);
-  inViewBatch(items.keys(), (batch) => {
-    from(batch.flatMap((target) => items.get(target)), RISE,
-      { opacity: [0, 1], transform: ["translateY(24px)", "translateY(0px)"] }, { duration: reveal, ease: EASE, delay: spread(stagger) });
-  }, { margin: "0px 0px -12% 0px", amount: 0 });
+    const singles = [...root.querySelectorAll('[data-reveal=""]')].filter((el) => !el.closest(SKIP));
+    const groups = [...root.querySelectorAll('[data-reveal="group"]')].filter((el) => !el.closest(SKIP));
+    const items = new Map([...singles.map((el) => [el, [el]]), ...groups.map((el) => [el, groupItems(el)])]);
+    for (const list of items.values()) for (const el of list) {
+      hold(el, RISE);
+      started.push(el);
+    }
+    keep(inViewBatch(items.keys(), (batch) => {
+      keep(from(batch.flatMap((target) => items.get(target)), RISE,
+        { opacity: [0, 1], transform: ["translateY(24px)", "translateY(0px)"] }, { duration: reveal, ease: EASE, delay: spread(stagger) }));
+    }, { margin: "0px 0px -12% 0px", amount: 0 }));
 
-  const headings = [...root.querySelectorAll(HEAD)].filter((h) => !h.hasAttribute("data-heading-split"));
-  if (headings.length) {
-    const { splitText } = await import("./split-text.js");
-    for (const h of headings) splitHeading(h, splitText);
-  }
-  done();
+    const headings = [...root.querySelectorAll(HEAD)];
+    if (headings.length) {
+      const { splitText } = await import("./split-text.js");
+      for (const h of headings) splitHeading(h, splitText, keep);
+    }
+  });
 }
 
-function splitHeading(h, splitText) {
+function splitHeading(h, splitText, keep) {
   const cfg = (window.headingReveal ||= { duration: 1, stagger: 0.05, delay: 0.2, margin: "0px 0px -15% 0px" });
   h.setAttribute("data-heading-split", "");
+  keep(() => h.removeAttribute("data-heading-split"));
   const hero = h.dataset.headingReveal === "hero";
   let played = false;
   let go = hero;
   let words = [];
   const rise = () => {
     played = true;
-    return animate(words, { transform: ["translateY(130%)", "translateY(0%)"] }, {
+    const risen = words;
+    const animation = keep(animate(risen, { transform: ["translateY(130%)", "translateY(0%)"] }, {
       duration: cfg.duration,
       ease: EASE,
       delay: spread(cfg.stagger, { startDelay: hero ? cfg.delay : 0 }),
-    });
+    }));
+    animation.then(() => risen.forEach(letGo));
+    return animation;
   };
   // Splits again when the width changes or a font loads; a heading that has risen stays up.
-  splitText(h, (result) => {
+  const split = splitText(h, (result) => {
     words = result.words;
     if (played) return;
-    for (const word of words) word.style.transform = "translateY(130%)";
+    for (const word of words) hold(word, { transform: "translateY(130%)" });
     if (go) return rise();
   }, { wordClass: "heading-reveal_word", lineClass: "heading-reveal_line heading-reveal_mask" });
+  keep(() => split?.revert());
   if (!hero) {
-    const stop = inView(h, () => {
-      stop();
+    keep(inView(h, () => {
       go = true;
       if (!played) rise();
-    }, { margin: cfg.margin });
+    }, { margin: cfg.margin }));
   }
 }

@@ -1,5 +1,6 @@
 import { animate } from "motion";
 import { EASE, token } from "./motion.js";
+import { setup } from "./setup.js";
 
 // Accordions (FAQ lists and How we work steps): each list ([data-accordion="component"])
 // opens and closes its own items. Without this script every answer stays open and readable.
@@ -8,201 +9,210 @@ import { EASE, token } from "./motion.js";
 // Opening one item and closing the other happen in the same frame; while they move, the
 // clicked question is held where it was on screen, so the page does not jump.
 // A list inside [data-accordion-open-first] starts with its first item open. When its section
-// also has a photo marked [data-step-media] (How we work), the list acts as tabs: one step is
+// ([data-steps]) also has a photo marked [data-step-media] (How we work), the list acts as tabs: one step is
 // always open, and each step's photo ([data-step-image]) is moved beside that photo and fades
 // in when its step opens. The tabs also play by themselves (not under reduced motion): each
 // step's underline fills over its time (CSS) and its end opens the next step. They pause while
 // the pointer or keyboard focus is in the section, and while it is off screen or the tab is hidden
 // (Tim chose no pause button, 2026-12-07). Every answer box takes the tallest
-// answer's height, so the section never changes height as steps change.
+// answer's height (--accordion-answer-min-h on the list), so the section never changes height as steps change.
 let count = 0;
 
-
-
 export function initAccordions(root = document) {
-  for (const list of root.querySelectorAll('[data-accordion="component"]:not([data-accordion-init])')) {
-    list.setAttribute("data-accordion-init", "");
-    // "One answer open at a time" on the list: Webflow writes the attribute as "True" or "False".
-    const closeOthers = /^true$/i.test(list.dataset.accordionCloseOthers);
-    const openFirst = !!list.closest("[data-accordion-open-first]");
-    const parts = [];
-
-    for (const item of list.querySelectorAll('[data-accordion="item"]')) {
-      if (item.closest('[data-accordion="component"]') !== list) continue;
-      const trigger = item.querySelector('[data-accordion="trigger"]');
-      const panel = item.querySelector('[data-accordion="content"]');
-      const inner = panel?.firstElementChild;
-      if (!trigger || !inner) continue;
-      panel.id ||= `faq-answer-${++count}`;
-      trigger.setAttribute("aria-controls", panel.id);
-      parts.push({ item, trigger, panel, inner, image: item.querySelector("[data-step-image]") });
-    }
-
-    // Step photos: move each step's photo (with a src) next to the section photo.
-    const media = openFirst ? list.closest("section")?.querySelector("[data-step-media]") : null;
-    const tabs = !!media;
-    if (media) {
-      for (const part of parts) {
-        if (part.image?.getAttribute("src")) media.parentElement.append(part.image);
-        else part.image = null;
-      }
-    }
-    let shown = null;
-    const showImage = (part) => {
-      if (!media || !part.image || part.image === shown) return;
-      for (const p of parts) if (p.image && p.image !== shown) p.image.removeAttribute("data-step-shown");
-      shown?.setAttribute("data-step-shown", "before");
-      part.image.setAttribute("data-step-shown", "now");
-      shown = part.image;
-    };
-
-    // Heights are driven by Motion (interruptible: a new click starts from wherever the fold is). The CSS keeps
-    // the folded and open looks; [data-accordion-motion] turns its own height transition off, and while an item
-    // closes [data-accordion-closing] keeps its text laid out so it folds away rather than vanishing.
-    const still = matchMedia("(prefers-reduced-motion: reduce)");
-    list.setAttribute("data-accordion-motion", "");
-    const fold = (part, open, from, after) => {
-      const { panel, item } = part;
-      const instant = !list.hasAttribute("data-accordion-ready") || still.matches || item.hasAttribute("data-accordion-instant");
-      item.toggleAttribute("data-accordion-closing", !open && !instant);
-      panel.style.height = "";
-      const to = open ? panel.getBoundingClientRect().height : 0;
-      if (instant || from === to) {
-        item.removeAttribute("data-accordion-closing");
-        after?.();
-        return;
-      }
-      panel.style.height = `${from}px`;
-      part.anim = animate(panel, { height: [`${from}px`, `${to}px`] }, { duration: token("--motion-base", 0.3), ease: EASE });
-      part.anim.then(() => {
-        if (item.dataset.accordionOpen !== String(open)) return;
-        panel.style.height = "";
-        item.removeAttribute("data-accordion-closing");
-        after?.();
-      });
-    };
-
-    const set = (part, open) => {
-      if (!open && part.panel.contains(document.activeElement)) part.trigger.focus();
-      // Where the fold is now (mid-way, if it is still moving), before the state changes the layout.
-      part.anim?.stop();
-      const from = part.panel.getBoundingClientRect().height;
-      if (open) part.inner.removeAttribute("hidden");
-      part.item.dataset.accordionOpen = String(open);
-      part.trigger.setAttribute("aria-expanded", String(open));
-      fold(part, open, from, open ? null : () => {
-        if (part.item.dataset.accordionOpen === "false") part.inner.setAttribute("hidden", "until-found");
-      });
-    };
-
-    // Hold the clicked question still while the items above it fold: whenever the fold moves it
-    // down or up the page, scroll by the same amount (straight away, then each frame). Scrolling
-    // by the visitor does not move it on the page, so it is never undone.
-    let hold = 0;
-    const where = (el) => el.getBoundingClientRect().top + window.scrollY;
-    const keep = (trigger, change) => {
-      let last = where(trigger);
-      const id = ++hold;
-      const start = performance.now();
-      const fix = () => {
-        // Small moves add up: only take a new baseline once the page has actually scrolled.
-        const now = where(trigger);
-        if (Math.abs(now - last) >= 0.5) {
-          window.scrollBy(0, now - last);
-          last = now;
-        }
-      };
-      change();
-      fix();
-      const step = () => {
-        if (id !== hold) return;
-        fix();
-        // Hold for the length of the fold (and while anything in the list still moves), at most a second. Safari may
-        // start transitions a frame late or keep finished ones listed, so time is the main guide.
-        const moving = list.getAnimations({ subtree: true }).some((a) => a.playState === "running" || a.pending);
-        const elapsed = performance.now() - start;
-        if ((elapsed < 450 || moving) && elapsed < 1000) requestAnimationFrame(step);
-      };
-      requestAnimationFrame(step);
-    };
-
-    // An open item above the one being opened closes at once (the page scrolls by the same amount in the same frame),
-    // so the clicked question never moves; only the opening item animates. Items below close with the usual fold.
-    const above = (other, part) => other.item.compareDocumentPosition(part.item) & Node.DOCUMENT_POSITION_FOLLOWING;
-    const show = (part) => {
-      if (closeOthers)
-        for (const other of parts) {
-          if (other === part) continue;
-          if (!tabs && other.item.dataset.accordionOpen === "true" && above(other, part)) {
-            other.item.setAttribute("data-accordion-instant", "");
-            requestAnimationFrame(() => requestAnimationFrame(() => other.item.removeAttribute("data-accordion-instant")));
-          }
-          set(other, false);
-        }
-      set(part, true);
-      showImage(part);
-    };
-
-    for (const part of parts) {
-      set(part, false);
-      part.trigger.addEventListener("click", () => {
-        const open = part.trigger.getAttribute("aria-expanded") === "true";
-        if (open && tabs) return;
-        // Steps (tabs): the page never scrolls; the list keeps one height, so only rows below the change move.
-        if (tabs) show(part);
-        else keep(part.trigger, () => (open ? set(part, false) : show(part)));
-      });
-      // Find-in-page matched text in a closed answer: open its item.
-      part.inner.addEventListener("beforematch", () => show(part));
-    }
-
-    if (parts[0] && openFirst) show(parts[0]);
-
-    if (tabs) {
-      const section = list.closest("section");
-      const evenOut = () => {
-        for (const p of parts) p.inner.style.minHeight = "";
-        // Closed answers are hidden (until-found) and measure 0, so show each for a moment to measure it.
-        const tallest = Math.max(
-          ...parts.map((p) => {
-            const hidden = p.inner.getAttribute("hidden");
-            p.inner.removeAttribute("hidden");
-            const h = p.inner.scrollHeight;
-            if (hidden !== null) p.inner.setAttribute("hidden", hidden);
-            return h;
-          }),
-        );
-        for (const p of parts) p.inner.style.minHeight = `${tallest}px`;
-      };
-      evenOut();
-      new ResizeObserver(evenOut).observe(list);
-      addEventListener("load", evenOut); // again once the web fonts are in: the text wraps differently
-
-      if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        const why = new Set();
-        const pause = (reason, on) => {
-          if (on) why.add(reason);
-          else why.delete(reason);
-          list.toggleAttribute("data-autoplay-paused", why.size > 0);
-        };
-        list.setAttribute("data-autoplay", "");
-        list.addEventListener("animationend", (event) => {
-          if (event.animationName !== "step-timer") return;
-          const at = parts.findIndex((p) => p.item.dataset.accordionOpen === "true");
-          show(parts[(at + 1) % parts.length]);
-        });
-        section.addEventListener("pointerenter", (event) => event.pointerType === "mouse" && pause("pointer", true));
-        section.addEventListener("pointerleave", () => pause("pointer", false));
-        section.addEventListener("focusin", () => pause("focus", true));
-        section.addEventListener("focusout", (event) => {
-          if (!section.contains(event.relatedTarget)) pause("focus", false);
-        });
-        new IntersectionObserver(([entry]) => pause("screen", !entry.isIntersecting)).observe(section);
-        document.addEventListener("visibilitychange", () => pause("hidden", document.hidden));
-      }
-    }
-
-    // Animate from the next frame, so the answers close at once on load.
-    requestAnimationFrame(() => list.setAttribute("data-accordion-ready", ""));
+  for (const list of root.querySelectorAll('[data-accordion="component"]')) {
+    setup("accordion", list, ({ signal, keep }) => start(list, signal, keep));
   }
+}
+
+function start(list, signal, keep) {
+  // "One answer open at a time" on the list: Webflow writes the attribute as "True" or "False".
+  const closeOthers = /^true$/i.test(list.dataset.accordionCloseOthers);
+  const openFirst = !!list.closest("[data-accordion-open-first]");
+  const parts = [];
+
+  for (const item of list.querySelectorAll('[data-accordion="item"]')) {
+    if (item.closest('[data-accordion="component"]') !== list) continue;
+    const trigger = item.querySelector('[data-accordion="trigger"]');
+    const panel = item.querySelector('[data-accordion="content"]');
+    const inner = panel?.firstElementChild;
+    if (!trigger || !inner) continue;
+    panel.id ||= `faq-answer-${++count}`;
+    trigger.setAttribute("aria-controls", panel.id);
+    parts.push({ item, trigger, panel, inner, image: item.querySelector("[data-step-image]") });
+  }
+
+  // Step photos: move each step's photo (with a src) next to the section photo.
+  const section = list.closest("[data-steps]");
+  const media = openFirst ? section?.querySelector("[data-step-media]") : null;
+  const tabs = !!media;
+  if (media) {
+    for (const part of parts) {
+      if (part.image?.getAttribute("src")) media.parentElement.append(part.image);
+      else part.image = null;
+    }
+  }
+  let shown = null;
+  const showImage = (part) => {
+    if (!media || !part.image || part.image === shown) return;
+    for (const p of parts) if (p.image && p.image !== shown) p.image.removeAttribute("data-step-shown");
+    shown?.setAttribute("data-step-shown", "before");
+    part.image.setAttribute("data-step-shown", "now");
+    shown = part.image;
+  };
+
+  // Heights are driven by Motion (interruptible: a new click starts from wherever the fold is). The CSS keeps
+  // the folded and open looks; [data-accordion-motion] turns its own height transition off, and while an item
+  // closes [data-accordion-closing] keeps its text laid out so it folds away rather than vanishing.
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  list.setAttribute("data-accordion-motion", "");
+  const fold = (part, open, from, after) => {
+    const { panel, item } = part;
+    const instant = !list.hasAttribute("data-accordion-ready") || still.matches || item.hasAttribute("data-accordion-instant");
+    item.toggleAttribute("data-accordion-closing", !open && !instant);
+    panel.style.height = "";
+    const to = open ? panel.getBoundingClientRect().height : 0;
+    if (instant || from === to) {
+      item.removeAttribute("data-accordion-closing");
+      after?.();
+      return;
+    }
+    part.anim = animate(panel, { height: [`${from}px`, `${to}px`] }, { duration: token("--motion-base", 0.3), ease: EASE });
+    part.anim.then(() => {
+      if (item.dataset.accordionOpen !== String(open)) return;
+      panel.style.height = "";
+      item.removeAttribute("data-accordion-closing");
+      after?.();
+    });
+  };
+
+  const set = (part, open) => {
+    if (!open && part.panel.contains(document.activeElement)) part.trigger.focus();
+    // Where the fold is now (mid-way, if it is still moving), before the state changes the layout.
+    part.anim?.stop();
+    const from = part.panel.getBoundingClientRect().height;
+    if (open) part.inner.removeAttribute("hidden");
+    part.item.dataset.accordionOpen = String(open);
+    part.trigger.setAttribute("aria-expanded", String(open));
+    fold(part, open, from, open ? null : () => {
+      if (part.item.dataset.accordionOpen === "false") part.inner.setAttribute("hidden", "until-found");
+    });
+  };
+
+  // Hold the clicked question still while the items above it fold: whenever the fold moves it
+  // down or up the page, scroll by the same amount (straight away, then each frame). Scrolling
+  // by the visitor does not move it on the page, so it is never undone.
+  let hold = 0;
+  keep(() => {
+    hold++;
+    for (const p of parts) p.anim?.stop();
+    list.removeAttribute("data-accordion-motion");
+    list.removeAttribute("data-accordion-ready");
+    list.removeAttribute("data-autoplay");
+    list.removeAttribute("data-autoplay-paused");
+    list.style.removeProperty("--accordion-answer-min-h");
+  });
+  const where = (el) => el.getBoundingClientRect().top + window.scrollY;
+  const holdStill = (trigger, change) => {
+    let last = where(trigger);
+    const id = ++hold;
+    const start = performance.now();
+    const fix = () => {
+      // Small moves add up: only take a new baseline once the page has actually scrolled.
+      const now = where(trigger);
+      if (Math.abs(now - last) >= 0.5) {
+        window.scrollBy(0, now - last);
+        last = now;
+      }
+    };
+    change();
+    fix();
+    const step = () => {
+      if (id !== hold) return;
+      fix();
+      // Hold for the length of the fold (and while anything in the list still moves), at most a second. Safari may
+      // start transitions a frame late or keep finished ones listed, so time is the main guide.
+      const moving = list.getAnimations({ subtree: true }).some((a) => a.playState === "running" || a.pending);
+      const elapsed = performance.now() - start;
+      if ((elapsed < 450 || moving) && elapsed < 1000) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  };
+
+  // An open item above the one being opened closes at once (the page scrolls by the same amount in the same frame),
+  // so the clicked question never moves; only the opening item animates. Items below close with the usual fold.
+  const above = (other, part) => other.item.compareDocumentPosition(part.item) & Node.DOCUMENT_POSITION_FOLLOWING;
+  const show = (part) => {
+    if (closeOthers)
+      for (const other of parts) {
+        if (other === part) continue;
+        if (!tabs && other.item.dataset.accordionOpen === "true" && above(other, part)) {
+          other.item.setAttribute("data-accordion-instant", "");
+          requestAnimationFrame(() => requestAnimationFrame(() => other.item.removeAttribute("data-accordion-instant")));
+        }
+        set(other, false);
+      }
+    set(part, true);
+    showImage(part);
+  };
+
+  for (const part of parts) {
+    set(part, false);
+    part.trigger.addEventListener("click", () => {
+      const open = part.trigger.getAttribute("aria-expanded") === "true";
+      if (open && tabs) return;
+      // Steps (tabs): the page never scrolls; the list keeps one height, so only rows below the change move.
+      if (tabs) show(part);
+      else holdStill(part.trigger, () => (open ? set(part, false) : show(part)));
+    }, { signal });
+    // Find-in-page matched text in a closed answer: open its item.
+    part.inner.addEventListener("beforematch", () => show(part), { signal });
+  }
+
+  if (parts[0] && openFirst) show(parts[0]);
+
+  if (tabs) {
+    const evenOut = () => {
+      list.style.removeProperty("--accordion-answer-min-h");
+      // Closed answers are hidden (until-found) and measure 0, so show each for a moment to measure it.
+      const tallest = Math.max(
+        ...parts.map((p) => {
+          const hidden = p.inner.getAttribute("hidden");
+          p.inner.removeAttribute("hidden");
+          const h = p.inner.scrollHeight;
+          if (hidden !== null) p.inner.setAttribute("hidden", hidden);
+          return h;
+        }),
+      );
+      list.style.setProperty("--accordion-answer-min-h", `${tallest}px`);
+    };
+    evenOut();
+    keep(new ResizeObserver(evenOut)).observe(list);
+    addEventListener("load", evenOut, { signal }); // again once the web fonts are in: the text wraps differently
+
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const why = new Set();
+      const pause = (reason, on) => {
+        if (on) why.add(reason);
+        else why.delete(reason);
+        list.toggleAttribute("data-autoplay-paused", why.size > 0);
+      };
+      list.setAttribute("data-autoplay", "");
+      list.addEventListener("animationend", (event) => {
+        if (event.animationName !== "step-timer") return;
+        const at = parts.findIndex((p) => p.item.dataset.accordionOpen === "true");
+        show(parts[(at + 1) % parts.length]);
+      }, { signal });
+      section.addEventListener("pointerenter", (event) => event.pointerType === "mouse" && pause("pointer", true), { signal });
+      section.addEventListener("pointerleave", () => pause("pointer", false), { signal });
+      section.addEventListener("focusin", () => pause("focus", true), { signal });
+      section.addEventListener("focusout", (event) => {
+        if (!section.contains(event.relatedTarget)) pause("focus", false);
+      }, { signal });
+      keep(new IntersectionObserver(([entry]) => pause("screen", !entry.isIntersecting))).observe(section);
+      document.addEventListener("visibilitychange", () => pause("hidden", document.hidden), { signal });
+    }
+  }
+
+  // Animate from the next frame, so the answers close at once on load.
+  requestAnimationFrame(() => list.setAttribute("data-accordion-ready", ""));
 }

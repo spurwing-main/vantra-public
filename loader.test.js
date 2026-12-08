@@ -108,7 +108,7 @@ describe("loader", () => {
     await runLoader();
 
     expect(document.documentElement.classList.contains("vantra-loading")).toBe(true);
-    vi.advanceTimersByTime(4000);
+    vi.advanceTimersByTime(1200);
     expect(document.documentElement.classList.contains("vantra-ready")).toBe(true);
     expect(document.documentElement.classList.contains("vantra-loading")).toBe(false);
   });
@@ -158,7 +158,7 @@ describe("loader", () => {
     await runLoader();
     document.head.querySelector('script[type="module"]').onerror();
     expect(document.head.querySelectorAll('script[type="module"]')).toHaveLength(1);
-    vi.advanceTimersByTime(4000);
+    vi.advanceTimersByTime(1200);
     expect(document.documentElement.classList.contains("vantra-ready")).toBe(true);
     expect(document.documentElement.classList.contains("vantra-loading")).toBe(false);
   });

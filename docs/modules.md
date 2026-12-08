@@ -4,12 +4,21 @@ Keep one independent behaviour per file. Export its start function:
 
 ```js
 // src/modules/example.js
+import { setup } from "./setup.js";
+
 export function initExample(root = document) {
   for (const element of root.querySelectorAll("[data-example]")) {
-    // Add the module action here.
+    setup("example", element, ({ signal, keep }) => {
+      element.addEventListener("click", onClick, { signal });
+      keep(new ResizeObserver(onResize)).observe(element);
+    });
   }
 }
 ```
+
+`setup` binds a part once, however often it is called. Listeners take the
+signal; `keep()` releases observers, timers (pass a function), Motion animations
+and `inView` stops. `release(element, "example")` stops it.
 
 Add it to the modules array in `src/modules/index.js`. A module that only some
 pages need loads on demand, when its hook is on the page:

@@ -31,18 +31,15 @@ describe("site entry", () => {
       modules: ["example"],
     });
   });
-  it("calls loader ready and logs only after startup settles", async () => {
+  it("logs only after startup settles", async () => {
     let finish;
     bootModules.mockImplementation(() => new Promise((resolve) => { finish = resolve; }));
-    const { ready } = window.vantra.boot;
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
     await import("./index.js");
     expect(bootModules).toHaveBeenCalledOnce();
-    expect(ready).not.toHaveBeenCalled();
     expect(log).not.toHaveBeenCalled();
     finish();
     await Promise.resolve();
-    expect(ready).toHaveBeenCalledOnce();
     expect(log).toHaveBeenCalledWith("[vantra] JS ready", { modules: ["example"] });
   });
 

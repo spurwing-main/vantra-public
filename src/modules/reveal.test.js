@@ -7,8 +7,6 @@ vi.mock("./split-text.js", () => ({ splitText }));
 beforeEach(() => {
   vi.resetModules();
   splitText.mockClear();
-  document.documentElement.removeAttribute("data-reveal-init");
-  document.documentElement.classList.remove("reveal-ready");
   stubBrowser();
 });
 
@@ -19,7 +17,6 @@ describe("reveal", () => {
     const { initReveal } = await import("./reveal.js");
     await initReveal();
     expect(splitText.mock.calls.map(([el]) => el.textContent)).toEqual(["Hero", "Two"]);
-    expect(document.documentElement.classList.contains("reveal-ready")).toBe(true);
   });
 
   it("hides the hero heading's words in the frame they are split", async () => {
@@ -31,7 +28,8 @@ describe("reveal", () => {
     const { initReveal } = await import("./reveal.js");
     await initReveal();
     const [word] = document.querySelectorAll("h1 span");
-    expect(word.style.transform).not.toBe("");
+    expect(word.hasAttribute("data-reveal-start")).toBe(true);
+    expect(word.style.getPropertyValue("--reveal-transform")).toBe("translateY(130%)");
   });
 
   it("hides items and group items until they come into view, never class-only elements", async () => {
@@ -39,7 +37,7 @@ describe("reveal", () => {
       <p data-reveal="off">d</p><div class="w-condition-invisible"><p data-reveal>e</p></div><p class="tagline">f</p>`;
     const { initReveal } = await import("./reveal.js");
     await initReveal();
-    const hidden = [...document.querySelectorAll("p")].filter((p) => p.style.opacity === "0").map((p) => p.textContent);
+    const hidden = [...document.querySelectorAll("p")].filter((p) => p.style.getPropertyValue("--reveal-opacity") === "0").map((p) => p.textContent);
     expect(hidden).toEqual(["a", "b", "c"]);
     expect(splitText).not.toHaveBeenCalled();
   });
@@ -49,8 +47,7 @@ describe("reveal", () => {
     document.body.innerHTML = '<p data-reveal>a</p><h1 data-heading-reveal="hero">b</h1>';
     const { initReveal } = await import("./reveal.js");
     await initReveal();
-    expect(document.querySelector("p").style.opacity).toBe("");
+    expect(document.querySelector("p").hasAttribute("data-reveal-start")).toBe(false);
     expect(splitText).not.toHaveBeenCalled();
-    expect(document.documentElement.classList.contains("reveal-ready")).toBe(true);
   });
 });

@@ -25,9 +25,10 @@ describe("counters", () => {
     const el = document.querySelector("p");
     const columns = buildOdometer(el);
     expect(columns.map((c) => c.dataset.digit)).toEqual(["1", "0", "0"]);
-    expect(columns[0].style.transform).toBe("translateY(-55%)");
-    expect(el.querySelector(".odometer_sign").textContent).toBe("+");
-    expect(el.querySelector(".odometer_label").textContent).toBe("100+");
+    expect(columns[0].style.getPropertyValue("--odometer-y")).toBe("-55%");
+    expect(columns[0].hasAttribute("data-odometer-column")).toBe(true);
+    expect(el.querySelector("[data-odometer-sign]").textContent).toBe("+");
+    expect(el.querySelector("[data-odometer-label]").textContent).toBe("100+");
     expect([...el.children].filter((c) => c.getAttribute("aria-hidden") === "true")).toHaveLength(4);
   });
 
@@ -35,7 +36,7 @@ describe("counters", () => {
     document.body.innerHTML = '<p data-odometer>11</p>';
     await initCounters();
     await initCounters();
-    expect(document.querySelectorAll(".odometer_column")).toHaveLength(2);
+    expect(document.querySelectorAll("[data-odometer-column]")).toHaveLength(2);
     document.body.innerHTML = '<p data-odometer>5</p>';
     stubBrowser({ reduced: true });
     await initCounters();
@@ -157,10 +158,10 @@ describe("small modules", () => {
   });
 
   it("marks watched elements only by attribute", () => {
-    document.body.innerHTML = '<div data-in-view-watch></div><div class="brief-us_globe"></div>';
+    document.body.innerHTML = '<div data-in-view-watch></div><div class="in-view"></div>';
     initInView();
     expect(document.querySelector("[data-in-view-watch]").hasAttribute("data-in-view-init")).toBe(true);
-    expect(document.querySelector(".brief-us_globe").hasAttribute("data-in-view-init")).toBe(false);
+    expect(document.querySelector(".in-view").hasAttribute("data-in-view-init")).toBe(false);
   });
 });
 
@@ -189,19 +190,20 @@ describe("lazy modules", () => {
   it("loads a module only when its hook is on the page", async () => {
     const init = vi.fn();
     const load = vi.fn(async () => init);
-    const absent = vi.fn();
-    const start = lazy("[data-x]", load, absent);
+    const start = lazy("[data-x]", load);
     await start();
     expect(load).not.toHaveBeenCalled();
-    expect(absent).toHaveBeenCalled();
     document.body.innerHTML = "<div data-x></div>";
     await start();
     expect(init).toHaveBeenCalledWith(document);
   });
 
-  it("shows the page at once when nothing is revealed", async () => {
-    document.documentElement.classList.remove("reveal-ready");
+  it("tells the loader at once when nothing is revealed", async () => {
+    const ready = vi.fn();
+    document.documentElement.dataset.projectNamespace = "vantra";
+    window.vantra = { boot: { ready } };
     await modules.find((m) => m.name === "reveal").init();
-    expect(document.documentElement.classList.contains("reveal-ready")).toBe(true);
+    expect(ready).toHaveBeenCalledOnce();
+    delete window.vantra;
   });
 });

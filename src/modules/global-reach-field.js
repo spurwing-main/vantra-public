@@ -2,25 +2,32 @@
    read the drawn marks once into a mask; a mouse over the band brings up a gold layer through that mask
    in a soft circle that trails the pointer. The frame loop runs only while the circle is catching up, so
    a still pointer or a band off screen costs nothing. Only with a fine pointer and no reduced motion. */
+import { setup } from "./setup.js";
+
 const OK = "(prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine)";
 
 export function initGlobalReachField(root = document) {
   const ok = matchMedia(OK);
-  for (const section of root.querySelectorAll("[data-field]:not([data-field-ready])")) {
+  for (const section of root.querySelectorAll("[data-field]")) {
     const cell = section.querySelector("[data-field-cell]");
     const img = cell?.querySelector("[data-field-image]");
     if (!img || !ok.matches) continue;
-    section.setAttribute("data-field-ready", "");
-    const observer = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) return;
-      observer.disconnect();
-      (window.requestIdleCallback || setTimeout)(() => build(section, cell, img, ok));
-    }, { rootMargin: "50% 0px" });
-    observer.observe(section);
+    setup("field", section, ({ signal, keep }) => {
+      section.setAttribute("data-field-ready", "");
+      keep(() => section.removeAttribute("data-field-ready"));
+      const observer = keep(new IntersectionObserver(([entry]) => {
+        if (!entry.isIntersecting) return;
+        observer.disconnect();
+        const [wait, cancel] = window.requestIdleCallback ? [requestIdleCallback, cancelIdleCallback] : [setTimeout, clearTimeout];
+        const id = wait(() => build(section, cell, img, ok, signal, keep));
+        keep(() => cancel(id));
+      }, { rootMargin: "50% 0px" }));
+      observer.observe(section);
+    });
   }
 }
 
-async function build(section, cell, img, ok) {
+async function build(section, cell, img, ok, signal, keep) {
   const source = new Image();
   source.crossOrigin = "anonymous";
   source.src = img.currentSrc || img.src;
@@ -45,16 +52,21 @@ async function build(section, cell, img, ok) {
   }
   context.putImageData(data, 0, 0);
   canvas.toBlob((blob) => {
-    if (blob) wire(section, cell, URL.createObjectURL(blob), ok);
+    if (blob && !signal.aborted) wire(section, cell, URL.createObjectURL(blob), ok, signal, keep);
   });
 }
 
-function wire(section, cell, url, ok) {
+function wire(section, cell, url, ok, signal, keep) {
   const glow = document.createElement("div");
   glow.className = "global-reach_glow";
   glow.setAttribute("aria-hidden", "true");
   glow.style.setProperty("--field-mask", `url("${url}")`);
   cell.append(glow);
+  keep(() => {
+    cancelAnimationFrame(raf);
+    glow.remove();
+    URL.revokeObjectURL(url);
+  });
 
   let x = 0;
   let y = 0;
@@ -90,7 +102,7 @@ function wire(section, cell, url, ok) {
     y = ty;
     paint();
     glow.setAttribute("data-on", "");
-  });
+  }, { signal });
   section.addEventListener("pointermove", (event) => {
     if (event.pointerType !== "mouse" || !ok.matches) return;
     aim(event);
@@ -99,7 +111,7 @@ function wire(section, cell, url, ok) {
       last = performance.now();
       raf = requestAnimationFrame(step);
     }
-  });
-  section.addEventListener("pointerleave", () => glow.removeAttribute("data-on"));
+  }, { signal });
+  section.addEventListener("pointerleave", () => glow.removeAttribute("data-on"), { signal });
   section._fieldLoop = () => raf;
 }

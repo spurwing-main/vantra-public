@@ -8,7 +8,7 @@
     environment: "live",
     localBase: "http://127.0.0.1:5500",
     probeTimeout: 900,
-    readyTimeout: 4000,
+    readyTimeout: 1200,
   });
 
   const root = document.documentElement;
