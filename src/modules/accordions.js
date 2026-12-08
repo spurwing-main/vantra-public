@@ -13,7 +13,7 @@ import { setup } from "./setup.js";
 // always open, and each step's photo ([data-step-image]) is moved beside that photo and fades
 // in when its step opens. The tabs also play by themselves (not under reduced motion): each
 // step's underline fills over its time (CSS) and its end opens the next step. They pause while
-// the pointer or keyboard focus is in the section, and while it is off screen or the tab is hidden
+// the pointer or keyboard focus is in the section (a click on a step restarts and runs its timer), and while it is off screen or the tab is hidden
 // (Tim chose no pause button, 2026-12-07). Every answer box takes the tallest
 // answer's height (--accordion-answer-min-h on the list), so the section never changes height as steps change.
 let count = 0;
@@ -204,7 +204,15 @@ function start(list, signal, keep) {
       }, { signal });
       section.addEventListener("pointerenter", (event) => event.pointerType === "mouse" && pause("pointer", true), { signal });
       section.addEventListener("pointerleave", () => pause("pointer", false), { signal });
-      section.addEventListener("focusin", () => pause("focus", true), { signal });
+      // Keyboard focus pauses; focus left by a mouse click does not (the click is the visitor choosing a step).
+      section.addEventListener("focusin", (event) => event.target.matches?.(":focus-visible") && pause("focus", true), { signal });
+      // A click picks a step and its timer starts from 0 and runs, even with the pointer still over the
+      // section; leaving and coming back pauses again.
+      list.addEventListener("click", (event) => {
+        if (!event.target.closest('[data-accordion="trigger"]')) return;
+        pause("pointer", false);
+        if (!document.activeElement?.matches?.(":focus-visible")) pause("focus", false);
+      }, { signal });
       section.addEventListener("focusout", (event) => {
         if (!section.contains(event.relatedTarget)) pause("focus", false);
       }, { signal });
