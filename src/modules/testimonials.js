@@ -21,6 +21,12 @@ function start(carousel, track, signal, keep) {
   const cards = [...track.querySelectorAll("[data-carousel-item]")];
   const still = matchMedia("(prefers-reduced-motion: reduce)");
   if (cards.length < 2) carousel.setAttribute("data-single", "");
+  if (!cards.length) {
+    prev?.setAttribute("aria-disabled", "true");
+    next?.setAttribute("aria-disabled", "true");
+    keep(() => carousel.removeAttribute("data-single"));
+    return;
+  }
   cards.forEach((card, i) => card.setAttribute("aria-label", `${i + 1} of ${cards.length}`));
   for (const img of track.querySelectorAll("img")) img.draggable = false;
 

@@ -9,7 +9,7 @@
    [data-odometer-column]. */
 import { animate, inView } from "motion";
 import { EASE } from "./motion.js";
-import { setup } from "./setup.js";
+import { release, setup } from "./setup.js";
 
 const SELECTOR = "[data-odometer]";
 // Position n (0 to 19) of the two-turn column.
@@ -74,7 +74,9 @@ export function initCounters(root = document) {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   // Measure the glyphs in the web font, not a fallback.
   const fonts = document.fonts?.ready ?? Promise.resolve();
-  return fonts.then(() => build(root));
+  return fonts.then(() => {
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) build(root);
+  });
 }
 
 function build(root) {
@@ -83,6 +85,10 @@ function build(root) {
 
 function roll(el, keep) {
   const text = el.textContent.trim();
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  const stopMotion = () => { if (still.matches) release(el, "odometer"); };
+  still.addEventListener("change", stopMotion);
+  keep(() => still.removeEventListener("change", stopMotion));
   const columns = buildOdometer(el);
   if (!columns.length) return;
   keep(() => {

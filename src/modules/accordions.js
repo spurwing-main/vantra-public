@@ -4,8 +4,8 @@ import { setup } from "./setup.js";
 
 // Accordions (FAQ lists and How we work steps): each list ([data-accordion="component"])
 // opens and closes its own items. Without this script every answer stays open and readable.
-// A closed answer is hidden="until-found": out of the tab order, but find-in-page still
-// reaches it and opens its item. The fold height is Motion (below); the fade and timings are CSS (misc, motion).
+// Closed answers stay in the markup and are inert, so links cannot receive focus while folded.
+// The fold height is Motion (below); the fade and timings are CSS (misc, motion).
 // Opening one item and closing the other happen in the same frame; while they move, the
 // clicked question is held where it was on screen, so the page does not jump.
 // A list inside [data-accordion-open-first] starts with its first item open. When its section
@@ -38,7 +38,8 @@ function start(list, signal, keep) {
     if (!trigger || !inner) continue;
     panel.id ||= `faq-answer-${++count}`;
     trigger.setAttribute("aria-controls", panel.id);
-    parts.push({ item, trigger, panel, inner, image: item.querySelector("[data-step-image]") });
+    const image = item.querySelector("[data-step-image]");
+    parts.push({ item, trigger, panel, inner, image, imageParent: image?.parentNode, imageNext: image?.nextSibling });
   }
 
   // Step photos: move each step's photo (with a src) next to the section photo.
@@ -90,12 +91,10 @@ function start(list, signal, keep) {
     // Where the fold is now (mid-way, if it is still moving), before the state changes the layout.
     part.anim?.stop();
     const from = part.panel.getBoundingClientRect().height;
-    if (open) part.inner.removeAttribute("hidden");
+    part.inner.inert = !open;
     part.item.dataset.accordionOpen = String(open);
     part.trigger.setAttribute("aria-expanded", String(open));
-    fold(part, open, from, open ? null : () => {
-      if (part.item.dataset.accordionOpen === "false") part.inner.setAttribute("hidden", "until-found");
-    });
+    fold(part, open, from);
   };
 
   // Hold the clicked question still while the items above it fold: whenever the fold moves it
@@ -104,7 +103,16 @@ function start(list, signal, keep) {
   let hold = 0;
   keep(() => {
     hold++;
-    for (const p of parts) p.anim?.stop();
+    for (const p of parts) {
+      p.anim?.stop();
+      p.inner.inert = false;
+      p.trigger.setAttribute("aria-expanded", "true");
+      p.panel.style.height = "";
+      p.item.removeAttribute("data-accordion-open");
+      p.item.removeAttribute("data-accordion-closing");
+      p.image?.removeAttribute("data-step-shown");
+      if (p.image && p.imageParent) p.imageParent.insertBefore(p.image, p.imageNext?.parentNode === p.imageParent ? p.imageNext : null);
+    }
     list.removeAttribute("data-accordion-motion");
     list.removeAttribute("data-accordion-ready");
     list.removeAttribute("data-autoplay");
@@ -159,13 +167,17 @@ function start(list, signal, keep) {
     set(part, false);
     part.trigger.addEventListener("click", () => {
       const open = part.trigger.getAttribute("aria-expanded") === "true";
-      if (open && tabs) return;
+      if (open && tabs) {
+        // Reset the existing CSS clock without folding the answer or changing its photo.
+        for (const animation of part.item.getAnimations({ subtree: true })) {
+          if (animation.animationName === "step-timer") animation.currentTime = 0;
+        }
+        return;
+      }
       // Steps (tabs): the page never scrolls; the list keeps one height, so only rows below the change move.
       if (tabs) show(part);
       else holdStill(part.trigger, () => (open ? set(part, false) : show(part)));
     }, { signal });
-    // Find-in-page matched text in a closed answer: open its item.
-    part.inner.addEventListener("beforematch", () => show(part), { signal });
   }
 
   if (parts[0] && openFirst) show(parts[0]);
@@ -173,32 +185,25 @@ function start(list, signal, keep) {
   if (tabs) {
     const evenOut = () => {
       list.style.removeProperty("--accordion-answer-min-h");
-      // Closed answers are hidden (until-found) and measure 0, so show each for a moment to measure it.
-      const tallest = Math.max(
-        ...parts.map((p) => {
-          const hidden = p.inner.getAttribute("hidden");
-          p.inner.removeAttribute("hidden");
-          const h = p.inner.scrollHeight;
-          if (hidden !== null) p.inner.setAttribute("hidden", hidden);
-          return h;
-        }),
-      );
+      const tallest = Math.max(0, ...parts.map((p) => p.inner.scrollHeight));
       list.style.setProperty("--accordion-answer-min-h", `${tallest}px`);
     };
     evenOut();
     keep(new ResizeObserver(evenOut)).observe(list);
     addEventListener("load", evenOut, { signal }); // again once the web fonts are in: the text wraps differently
 
-    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    {
       const why = new Set();
       const pause = (reason, on) => {
         if (on) why.add(reason);
         else why.delete(reason);
         list.toggleAttribute("data-autoplay-paused", why.size > 0);
       };
-      list.setAttribute("data-autoplay", "");
+      const setMotion = () => list.toggleAttribute("data-autoplay", !still.matches);
+      setMotion();
+      still.addEventListener("change", setMotion, { signal });
       list.addEventListener("animationend", (event) => {
-        if (event.animationName !== "step-timer") return;
+        if (event.animationName !== "step-timer" || still.matches || !list.hasAttribute("data-autoplay")) return;
         const at = parts.findIndex((p) => p.item.dataset.accordionOpen === "true");
         show(parts[(at + 1) % parts.length]);
       }, { signal });
@@ -222,5 +227,7 @@ function start(list, signal, keep) {
   }
 
   // Animate from the next frame, so the answers close at once on load.
-  requestAnimationFrame(() => list.setAttribute("data-accordion-ready", ""));
+  requestAnimationFrame(() => {
+    if (!signal.aborted) list.setAttribute("data-accordion-ready", "");
+  });
 }

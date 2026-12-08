@@ -50,7 +50,7 @@ describe("accordions", () => {
     ${[1, 2].map((n) => `<div data-accordion="item"><button data-accordion="trigger">Q${n}</button>
       <div data-accordion="content"><div><p>A${n}</p></div></div></div>`).join("")}</div>`;
 
-  it("closes answers until found and opens one on click", () => {
+  it("folds answers and opens one on click", () => {
     document.body.innerHTML = markup;
     initAccordions();
     const [a, b] = document.querySelectorAll('[data-accordion="trigger"]');

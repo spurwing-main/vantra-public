@@ -15,7 +15,7 @@
    when the page has a heading to split. */
 import { animate, inView, stagger as spread } from "motion";
 import { EASE, EASE_EVEN, from, hold, inViewBatch, letGo, token } from "./motion.js";
-import { setup } from "./setup.js";
+import { release, setup } from "./setup.js";
 
 const HEAD = '[data-heading-reveal]:not([data-heading-reveal="off"])';
 const SKIP = '.w-condition-invisible, [data-reveal="off"]';
@@ -30,8 +30,12 @@ export function groupItems(group) {
 }
 
 export function initReveal(root = document) {
-  return setup("reveal", root, async ({ keep }) => {
-    if (!matchMedia("(prefers-reduced-motion: no-preference)").matches) return;
+  return setup("reveal", root, async ({ keep, signal }) => {
+    const motion = matchMedia("(prefers-reduced-motion: no-preference)");
+    if (!motion.matches) return;
+    motion.addEventListener("change", () => {
+      if (!motion.matches) release(root, "reveal");
+    }, { signal });
 
     const reveal = token("--motion-reveal");
     const stagger = token("--motion-stagger");
@@ -40,8 +44,16 @@ export function initReveal(root = document) {
     keep(() => started.forEach(letGo));
 
     const play = (elements, start, keyframes, options) => {
-      started.push(...elements);
-      keep(from(elements, start, keyframes, options));
+      const list = [...elements];
+      started.push(...list);
+      const animation = from(list, start, keyframes, options);
+      keep(() => {
+        animation?.cancel();
+        for (const el of list) {
+          letGo(el);
+          for (const key of Object.keys(keyframes)) el.style[key] = "";
+        }
+      });
     };
     const late = { duration: reveal, ease: EASE, delay: spread(stagger, { startDelay: 0.6 }) };
     play(root.querySelectorAll('[data-reveal="intro"]'),
@@ -59,13 +71,14 @@ export function initReveal(root = document) {
       started.push(el);
     }
     keep(inViewBatch(items.keys(), (batch) => {
-      keep(from(batch.flatMap((target) => items.get(target)), RISE,
-        { opacity: [0, 1], transform: ["translateY(24px)", "translateY(0px)"] }, { duration: reveal, ease: EASE, delay: spread(stagger) }));
+      play(batch.flatMap((target) => items.get(target)), RISE,
+        { opacity: [0, 1], transform: ["translateY(24px)", "translateY(0px)"] }, { duration: reveal, ease: EASE, delay: spread(stagger) });
     }, { margin: "0px 0px -12% 0px", amount: 0 }));
 
     const headings = [...root.querySelectorAll(HEAD)];
     if (headings.length) {
       const { splitText } = await import("./split-text.js");
+      if (signal.aborted) return;
       for (const h of headings) splitHeading(h, splitText, keep);
     }
   });
@@ -82,11 +95,18 @@ function splitHeading(h, splitText, keep) {
   const rise = () => {
     played = true;
     const risen = words;
-    const animation = keep(animate(risen, { transform: ["translateY(130%)", "translateY(0%)"] }, {
+    const animation = animate(risen, { transform: ["translateY(130%)", "translateY(0%)"] }, {
       duration: cfg.duration,
       ease: EASE,
       delay: spread(cfg.stagger, { startDelay: hero ? cfg.delay : 0 }),
-    }));
+    });
+    keep(() => {
+      animation.cancel();
+      for (const word of risen) {
+        letGo(word);
+        word.style.transform = "";
+      }
+    });
     animation.then(() => risen.forEach(letGo));
     return animation;
   };

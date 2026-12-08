@@ -25,6 +25,17 @@ pages need loads on demand, when its hook is on the page:
 `{ name: "example", init: lazy("[data-example]", async () => (await import("./example.js")).initExample) }`.
 Shared motion tokens, eases and helpers are in `src/modules/motion.js`.
 
+Home behaviour checks (8 December): an active step click resets its CSS clock;
+release restores moved step photos and leaves answers expanded and interactive.
+Closed answers stay in the markup and are inert while folded. Empty testimonial
+lists disable both controls without starting a carousel.
+
+Turning Reduce Motion on in an open page removes step autoplay, cancels reveals
+back to their visible still state and restores counters to plain text. Reveal
+teardown uses cancellation: stopping an animation can commit an invisible or
+partly transformed frame. Check this transition in a browser, not only the
+observer-stubbed unit suite.
+
 - Array order sets start-call order.
 - Returned startup promises settle before the module-ready marker; each module
   handles its dependencies.
