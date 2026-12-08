@@ -3,6 +3,7 @@
 import { initNav } from "./nav.js";
 import { initFooterYear } from "./footer-year.js";
 import { initHeroVideo } from "./hero-video.js";
+import { initCoverImages } from "./cover-images.js";
 
 // Start a module from its own file, only when `hook` matches something on the page.
 // Tell the loader every start state is set.
@@ -24,6 +25,7 @@ export const modules = [
   // Counters build their columns before the reveal hides the figures for their fade.
   { name: "counters", init: lazy("[data-odometer]", async () => (await import("./counters.js")).initCounters) },
   { name: "heroVideo", init: initHeroVideo },
+  { name: "coverImages", init: initCoverImages },
   { name: "footerYear", init: initFooterYear },
   { name: "inView", init: lazy("[data-in-view-watch]", async () => (await import("./in-view.js")).initInView) },
   // The reveal sets the last start states; when it settles (or finds nothing to reveal) the loader swaps

@@ -7,6 +7,7 @@ import { initTestimonials } from "./testimonials.js";
 import { initSectors } from "./sectors.js";
 import { initFooterYear } from "./footer-year.js";
 import { initHeroVideo } from "./hero-video.js";
+import { initCoverImages } from "./cover-images.js";
 import { initFolderCards } from "./folder-cards.js";
 import { initGlobalReachField } from "./global-reach-field.js";
 import { initInView } from "./in-view.js";
@@ -162,6 +163,25 @@ describe("small modules", () => {
     initInView();
     expect(document.querySelector("[data-in-view-watch]").hasAttribute("data-in-view-init")).toBe(true);
     expect(document.querySelector(".in-view").hasAttribute("data-in-view-init")).toBe(false);
+  });
+});
+
+describe("cover images", () => {
+  it("sizes a cover image to the width it is drawn at", () => {
+    document.body.innerHTML = '<section data-wf--hero--variant="base"><img srcset="a.webp 500w, b.webp 3024w" sizes="100vw"></section>';
+    const img = document.querySelector("img");
+    Object.defineProperty(img, "complete", { value: true });
+    Object.defineProperty(img, "naturalWidth", { value: 3024 });
+    Object.defineProperty(img, "naturalHeight", { value: 2016 });
+    img.getBoundingClientRect = () => ({ width: 393, height: 800 });
+    initCoverImages();
+    expect(img.sizes).toBe("1200px");
+  });
+
+  it("leaves an image without srcset alone", () => {
+    document.body.innerHTML = '<img data-cover-image src="a.webp" sizes="100vw">';
+    initCoverImages();
+    expect(document.querySelector("img").sizes).toBe("100vw");
   });
 });
 
