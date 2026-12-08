@@ -1,31 +1,33 @@
-// Import each module here. Keep the start order explicit.
+// Each module, in start order. Small ones load with the bundle; the rest load only when their
+// hook is on the page, so a page without them never downloads them (or Motion).
 import { initNav } from "./nav.js";
-import { initAccordions } from "./accordions.js";
-import { initSectors } from "./sectors.js";
-import { initFolderCards } from "./folder-cards.js";
-import { initTestimonials } from "./testimonials.js";
-import { initGlobalReachField } from "./global-reach-field.js";
-import { initCounters } from "./counters.js";
-import { initMarquee } from "./marquee.js";
-import { initVideo } from "./video.js";
-import { initHeroVideo } from "./hero-video.js";
 import { initFooterYear } from "./footer-year.js";
-import { initReveal } from "./reveal.js";
-import { initInView } from "./in-view.js";
+import { initHeroVideo } from "./hero-video.js";
+
+// Start a module from its own file, only when `hook` matches something on the page.
+export const lazy = (hook, load, absent) => async (root = document) => {
+  if (!root.querySelector(hook)) return absent?.();
+  const init = await load();
+  return init(root);
+};
 
 export const modules = [
   { name: "nav", init: initNav },
-  { name: "accordions", init: initAccordions },
-  { name: "sectors", init: initSectors },
-  { name: "folderCards", init: initFolderCards },
-  { name: "testimonials", init: initTestimonials },
-  { name: "globalReachField", init: initGlobalReachField },
+  { name: "accordions", init: lazy('[data-accordion="component"]', async () => (await import("./accordions.js")).initAccordions) },
+  { name: "sectors", init: lazy("[data-sectors]", async () => (await import("./sectors.js")).initSectors) },
+  { name: "folderCards", init: lazy("[data-stack]", async () => (await import("./folder-cards.js")).initFolderCards) },
+  { name: "testimonials", init: lazy("[data-carousel]", async () => (await import("./testimonials.js")).initTestimonials) },
+  { name: "globalReachField", init: lazy("[data-field]", async () => (await import("./global-reach-field.js")).initGlobalReachField) },
   // Counters build their columns before the reveal hides the figures for their fade.
-  { name: "counters", init: initCounters },
-  { name: "marquee", init: initMarquee },
-  { name: "video", init: initVideo },
+  { name: "counters", init: lazy("[data-odometer]", async () => (await import("./counters.js")).initCounters) },
   { name: "heroVideo", init: initHeroVideo },
   { name: "footerYear", init: initFooterYear },
-  { name: "inView", init: initInView },
-  { name: "reveal", init: initReveal },
+  { name: "inView", init: lazy("[data-in-view-watch]", async () => (await import("./in-view.js")).initInView) },
+  // With nothing to reveal, the page is shown at once.
+  {
+    name: "reveal",
+    init: lazy('[data-reveal]:not([data-reveal="off"]), [data-heading-reveal]:not([data-heading-reveal="off"])',
+      async () => (await import("./reveal.js")).initReveal,
+      () => document.documentElement.classList.add("reveal-ready")),
+  },
 ];

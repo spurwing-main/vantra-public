@@ -3,7 +3,7 @@ import { vi } from "vitest";
 // jsdom lacks these browser APIs; modules only need them to exist.
 export function stubBrowser({ reduced = false } = {}) {
   window.matchMedia = vi.fn((query) => ({
-    matches: query.includes("reduce") ? reduced : query.includes("no-preference") ? !reduced : false,
+    matches: query.includes("no-preference") ? !reduced : query.includes("reduce") ? reduced : false,
     addEventListener() {},
     removeEventListener() {},
   }));

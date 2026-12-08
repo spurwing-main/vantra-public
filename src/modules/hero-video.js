@@ -2,7 +2,7 @@
    reduced motion stops it so it neither plays nor downloads. */
 export function initHeroVideo(root = document) {
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  for (const v of root.querySelectorAll('.hero_video[src]:not([src=""]):not([data-hero-video-ready])')) {
+  for (const v of root.querySelectorAll('[data-hero-video][src]:not([src=""]):not([data-hero-video-ready])')) {
     v.setAttribute("data-hero-video-ready", "");
     v.muted = true;
     v.loop = true;

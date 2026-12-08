@@ -18,7 +18,8 @@ Edit `DEFAULTS` in `loader.js` when starting a project.
 
 The loader reads the repository and commit from its own jsDelivr address.
 `npm run tag` generates the tag for the current commit. The loader requests
-`dist/bundle.js` at that same commit.
+`dist/bundle.js` at that same commit as a module; it loads its chunks from
+`dist/chunks/` beside it, only for the sections a page has.
 The address must be on cdn.jsdelivr.net and name a full 40-character commit.
 A branch or tag such as `@main` is refused: the loader loads no bundle, logs one
 error and shows the page.

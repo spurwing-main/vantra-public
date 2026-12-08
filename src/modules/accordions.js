@@ -1,10 +1,5 @@
 import { animate } from "motion";
-
-const EASE = [0.16, 1, 0.3, 1]; // --ease-out
-const token = (name) => {
-  const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-  return v.endsWith("ms") ? parseFloat(v) / 1000 : parseFloat(v) || 0.3;
-};
+import { EASE, token } from "./motion.js";
 
 // Accordions (FAQ lists and How we work steps): each list ([data-accordion="component"])
 // opens and closes its own items. Without this script every answer stays open and readable.
@@ -78,7 +73,7 @@ export function initAccordions(root = document) {
         return;
       }
       panel.style.height = `${from}px`;
-      part.anim = animate(panel, { height: [`${from}px`, `${to}px`] }, { duration: token("--motion-base"), ease: EASE });
+      part.anim = animate(panel, { height: [`${from}px`, `${to}px`] }, { duration: token("--motion-base", 0.3), ease: EASE });
       part.anim.then(() => {
         if (item.dataset.accordionOpen !== String(open)) return;
         panel.style.height = "";

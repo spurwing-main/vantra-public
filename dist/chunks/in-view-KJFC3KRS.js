@@ -1,0 +1,1 @@
+import{b as i}from"./chunk-DSVGCZKW.js";import"./chunk-ZXZAHQJJ.js";var n="[data-in-view-watch]";function a(e=document){for(let t of e.querySelectorAll(n))t.hasAttribute("data-in-view-init")||(t.setAttribute("data-in-view-init",""),i(t,()=>(t.setAttribute("data-in-view",""),()=>t.removeAttribute("data-in-view"))))}export{a as initInView};

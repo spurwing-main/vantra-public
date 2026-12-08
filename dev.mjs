@@ -1,18 +1,23 @@
 import { context } from "esbuild";
 import { createServer } from "node:http";
+import { relative } from "node:path";
 
 const port = Number.parseInt(process.env.PORT || "5500", 10);
 const build = await context({
-  entryPoints: ["src/index.js"],
+  entryPoints: { bundle: "src/index.js" },
   bundle: true,
+  splitting: true,
   format: "esm",
+  outdir: "dist",
+  chunkNames: "chunks/[name]-[hash]",
   sourcemap: "inline",
   write: false,
 });
 
-async function getBundle() {
+// The bundle and its chunks, by URL path.
+async function getFiles() {
   const result = await build.rebuild();
-  return result.outputFiles[0].text;
+  return new Map(result.outputFiles.map((file) => [`/${relative("dist", file.path)}`, file.text]));
 }
 
 createServer(async (request, response) => {
@@ -26,11 +31,16 @@ createServer(async (request, response) => {
     return;
   }
 
-  if (path === "/bundle.js") {
+  if (path === "/bundle.js" || path.startsWith("/chunks/")) {
     try {
-      const bundle = await getBundle();
+      const file = (await getFiles()).get(path);
+      if (file === undefined) {
+        response.writeHead(404);
+        response.end("Not found");
+        return;
+      }
       response.writeHead(200, { "Content-Type": "application/javascript" });
-      response.end(bundle);
+      response.end(file);
     } catch (error) {
       console.error("[dev] The build failed.", error);
       response.writeHead(500, { "Content-Type": "text/plain" });

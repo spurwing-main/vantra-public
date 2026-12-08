@@ -7,6 +7,12 @@ import { initTestimonials } from "./testimonials.js";
 import { initSectors } from "./sectors.js";
 import { initFooterYear } from "./footer-year.js";
 import { initHeroVideo } from "./hero-video.js";
+import { initFolderCards } from "./folder-cards.js";
+import { initGlobalReachField } from "./global-reach-field.js";
+import { initInView } from "./in-view.js";
+import { groupItems } from "./reveal.js";
+import { EASE, EASE_EVEN, token } from "./motion.js";
+import { lazy, modules } from "./index.js";
 
 beforeEach(() => {
   document.body.innerHTML = "";
@@ -81,16 +87,57 @@ describe("nav", () => {
 
 describe("small modules", () => {
   it("testimonials and sectors mark themselves ready once", () => {
-    document.body.innerHTML = `<div class="testimonials"><div class="testimonials_track">
-      <div class="testimonial-card"></div><div class="testimonial-card"></div></div>
+    document.body.innerHTML = `<div data-carousel><div data-carousel-track>
+      <div data-carousel-item></div><div data-carousel-item></div></div>
       <button data-carousel-prev></button><button data-carousel-next></button></div>
-      <div class="sectors_list"><div class="sector-panel"><button class="sector-panel_toggle"></button></div></div>`;
+      <div data-sectors><div data-sector><button data-sector-toggle></button><div data-sector-content></div></div>
+      <div data-sector><button data-sector-toggle></button><div data-sector-content></div></div></div>`;
     Element.prototype.scrollTo ||= function () {};
     initTestimonials();
+    initTestimonials();
     initSectors();
-    expect(document.querySelector(".testimonials").hasAttribute("data-ready")).toBe(true);
-    expect(document.querySelector(".sectors_list").hasAttribute("data-ready")).toBe(true);
-    expect(document.querySelectorAll(".testimonial-card")[0].getAttribute("aria-label")).toBe("1 of 2");
+    expect(document.querySelector("[data-carousel]").hasAttribute("data-carousel-ready")).toBe(true);
+    expect(document.querySelector("[data-sectors]").hasAttribute("data-sectors-ready")).toBe(true);
+    expect(document.querySelectorAll("[data-carousel-item]")[0].getAttribute("aria-label")).toBe("1 of 2");
+    expect(document.querySelector("[data-carousel-prev]").getAttribute("aria-disabled")).toBe("true");
+  });
+
+  it("opens the first sector and moves focus with arrow keys", () => {
+    document.body.innerHTML = `<div data-sectors>${[1, 2, 3].map(() =>
+      '<div data-sector><button data-sector-toggle></button><div data-sector-content><a href="#">x</a></div></div>').join("")}</div>`;
+    initSectors();
+    const panels = document.querySelectorAll("[data-sector]");
+    const toggles = document.querySelectorAll("[data-sector-toggle]");
+    expect(panels[0].dataset.open).toBe("true");
+    expect(panels[1].querySelector("[data-sector-content]").inert).toBe(true);
+    toggles[1].dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight" }));
+    expect(document.activeElement).toBe(toggles[2]);
+    toggles[2].click();
+    expect(panels[2].dataset.open).toBe("true");
+    expect(panels[0].dataset.open).toBe("false");
+  });
+
+  it("numbers the folder cards with --i and --n, collection items included", () => {
+    document.body.innerHTML = `<div data-stack><div class="w-dyn-list"><div class="w-dyn-items">
+      <div class="w-dyn-item" data-stack-item></div><div class="w-dyn-item" data-stack-item></div><div class="w-dyn-item" data-stack-item></div>
+      </div></div></div>`;
+    initFolderCards();
+    initFolderCards();
+    const cards = document.querySelectorAll("[data-stack-item]");
+    expect([...cards].map((c) => c.style.getPropertyValue("--i"))).toEqual(["0", "1", "2"]);
+    expect(cards[2].style.getPropertyValue("--n")).toBe("3");
+    expect(document.querySelector("[data-stack]").hasAttribute("data-stack-ready")).toBe(true);
+  });
+
+  it("starts the field only with a fine pointer and no reduced motion", () => {
+    const markup = '<section data-field><div data-field-cell><img data-field-image src="a.png"></div></section>';
+    document.body.innerHTML = markup;
+    stubBrowser({ reduced: true });
+    initGlobalReachField();
+    expect(document.querySelector("[data-field]").hasAttribute("data-field-ready")).toBe(false);
+    stubBrowser();
+    initGlobalReachField();
+    expect(document.querySelector("[data-field]").hasAttribute("data-field-ready")).toBe(true);
   });
 
   it("writes the current year", () => {
@@ -101,11 +148,60 @@ describe("small modules", () => {
 
   it("stops the hero video under reduced motion", () => {
     stubBrowser({ reduced: true });
-    document.body.innerHTML = '<video class="hero_video" src="a.mp4"></video>';
+    document.body.innerHTML = '<video data-hero-video src="a.mp4"></video>';
     const v = document.querySelector("video");
     v.pause = vi.fn();
     v.load = vi.fn();
     initHeroVideo();
     expect(v.hasAttribute("src")).toBe(false);
+  });
+
+  it("marks watched elements only by attribute", () => {
+    document.body.innerHTML = '<div data-in-view-watch></div><div class="brief-us_globe"></div>';
+    initInView();
+    expect(document.querySelector("[data-in-view-watch]").hasAttribute("data-in-view-init")).toBe(true);
+    expect(document.querySelector(".brief-us_globe").hasAttribute("data-in-view-init")).toBe(false);
+  });
+});
+
+describe("motion helpers", () => {
+  it("reads tokens in ms or s", () => {
+    document.documentElement.style.setProperty("--a", "600ms");
+    document.documentElement.style.setProperty("--b", "1.2s");
+    expect(token("--a")).toBe(0.6);
+    expect(token("--b")).toBe(1.2);
+    expect(token("--missing", 0.3)).toBe(0.3);
+    expect(EASE).toEqual([0.16, 1, 0.3, 1]);
+    expect(EASE_EVEN).toEqual([0.5, 1, 0.89, 1]);
+  });
+});
+
+describe("reveal", () => {
+  it("takes group items from direct children or collection items", () => {
+    document.body.innerHTML = `<div data-reveal="group"><p>a</p><div class="w-dyn-list"><div class="w-dyn-items">
+      <div class="w-dyn-item">b</div><div class="w-dyn-item w-condition-invisible">c</div></div></div></div>`;
+    const items = groupItems(document.querySelector("[data-reveal]"));
+    expect(items.map((el) => el.textContent)).toEqual(["a", "b"]);
+  });
+});
+
+describe("lazy modules", () => {
+  it("loads a module only when its hook is on the page", async () => {
+    const init = vi.fn();
+    const load = vi.fn(async () => init);
+    const absent = vi.fn();
+    const start = lazy("[data-x]", load, absent);
+    await start();
+    expect(load).not.toHaveBeenCalled();
+    expect(absent).toHaveBeenCalled();
+    document.body.innerHTML = "<div data-x></div>";
+    await start();
+    expect(init).toHaveBeenCalledWith(document);
+  });
+
+  it("shows the page at once when nothing is revealed", async () => {
+    document.documentElement.classList.remove("reveal-ready");
+    await modules.find((m) => m.name === "reveal").init();
+    expect(document.documentElement.classList.contains("reveal-ready")).toBe(true);
   });
 });

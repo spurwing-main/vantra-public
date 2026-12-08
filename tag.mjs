@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, symlinkSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
@@ -44,10 +44,13 @@ if (sha === git("rev-parse", "HEAD")) {
     execFileSync("tar", ["-xf", join(dir, "commit.tar"), "-C", dir]);
     symlinkSync(resolve("node_modules"), join(dir, "node_modules"));
     execFileSync("npm", ["run", "build", "--silent", "--", "--log-level=warning"], { cwd: dir, stdio: ["ignore", "ignore", "inherit"] });
-    const committed = execFileSync("git", ["show", `${sha}:dist/bundle.js`], { encoding: "utf8" });
-    if (readFileSync(join(dir, "dist/bundle.js"), "utf8") !== committed) {
-      problem = `dist/bundle.js at ${sha} is not built from that commit. Run npm run build and commit.`;
-    }
+    // The bundle and every chunk it loads must be committed exactly as built.
+    const built = readdirSync(join(dir, "dist"), { recursive: true }).filter((file) => file.endsWith(".js"));
+    const committed = git("ls-tree", "-r", "--name-only", sha, "dist").split("\n").filter(Boolean);
+    const same = built.length === committed.length && built.every((file) =>
+      committed.includes(`dist/${file}`) &&
+      readFileSync(join(dir, "dist", file), "utf8") === execFileSync("git", ["show", `${sha}:dist/${file}`], { encoding: "utf8" }));
+    if (!same) problem = `dist/ at ${sha} is not built from that commit. Run npm run build and commit.`;
   } catch {
     problem = `The build of ${sha} failed.`;
   } finally {

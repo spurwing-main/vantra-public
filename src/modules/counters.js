@@ -1,4 +1,4 @@
-/* Figures ([data-odometer], or the Global reach figures): each digit rolls in its own column, up from 0
+/* Figures ([data-odometer]): each digit rolls in its own column, up from 0
    through a full turn to its value (so a 0 rolls too), right to left, once when the figure comes on screen (0.2s in, as its fade starts), 60ms apart, 1.2s, eased out. Signs such as "+"
    stay still. The columns are built resting on the final digits, so the figure reads right before and
    if the roll never runs; screen readers get the figure as one visually hidden text and the columns
@@ -6,9 +6,9 @@
    Widths are in em and the roll in %, so a resize mid-roll keeps the columns on the glyphs; when the roll
    ends the plain text comes back. The look (mask height, column stack) is CSS in the global-reach embed. */
 import { animate, inView } from "motion";
+import { EASE } from "./motion.js";
 
-const SELECTOR = "[data-odometer], .global-reach .stat_number";
-const EASE = [0.16, 1, 0.3, 1]; // --ease-out
+const SELECTOR = "[data-odometer]";
 // Position n (0 to 19) of the two-turn column.
 const at = (n) => `translateY(-${n * 5}%)`;
 

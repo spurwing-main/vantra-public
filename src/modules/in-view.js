@@ -1,8 +1,8 @@
-/* In view: [data-in-view-watch] elements (and the Brief Us globe) get data-in-view while on screen, so CSS can run
+/* In view: [data-in-view-watch] elements get data-in-view while on screen, so CSS can run
    slow ambient animations only when they can be seen. */
 import { inView } from "motion";
 
-const SELECTOR = "[data-in-view-watch], .brief-us_globe";
+const SELECTOR = "[data-in-view-watch]";
 
 export function initInView(root = document) {
   for (const el of root.querySelectorAll(SELECTOR)) {

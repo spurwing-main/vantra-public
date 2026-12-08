@@ -4,7 +4,7 @@ Site JavaScript, a commit-pinned loader and modules to copy into a project.
 
 ```text
 src/              source and module tests
-dist/bundle.js    generated bundle served from jsDelivr
+dist/             generated bundle.js and its chunks, served from jsDelivr
 loader.js         source selection and development panel
 library/          implemented modules and setup instructions
 docs/             loader settings and module-writing instructions
@@ -31,7 +31,7 @@ Run from the code repository.
 | `npm run tag -- REF` | Print the tag for a specific Git revision. |
 
 `npm run tag` refuses a commit that is not on origin. For the current commit it
-also refuses a `dist/bundle.js` that was not built from it. An earlier commit is
+also refuses a `dist/` that was not built from it. An earlier commit is
 not rebuilt, so rollback uses the bundle checked when it was released.
 
 ## Release

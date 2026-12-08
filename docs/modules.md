@@ -11,8 +11,10 @@ export function initExample(root = document) {
 }
 ```
 
-Import it in `src/modules/index.js` and add
-`{ name: "example", init: initExample }` to the modules array.
+Add it to the modules array in `src/modules/index.js`. A module that only some
+pages need loads on demand, when its hook is on the page:
+`{ name: "example", init: lazy("[data-example]", async () => (await import("./example.js")).initExample) }`.
+Shared motion tokens, eases and helpers are in `src/modules/motion.js`.
 
 - Array order sets start-call order.
 - Returned startup promises settle before the module-ready marker; each module
