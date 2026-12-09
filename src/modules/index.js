@@ -21,7 +21,7 @@ export const modules = [
   { name: "sectors", init: lazy("[data-sectors]", async () => (await import("./sectors.js")).initSectors) },
   { name: "folderCards", init: lazy("[data-stack]", async () => (await import("./folder-cards.js")).initFolderCards) },
   { name: "testimonials", init: lazy("[data-carousel]", async () => (await import("./testimonials.js")).initTestimonials) },
-  { name: "globalReachField", init: lazy("[data-field]", async () => (await import("./global-reach-field.js")).initGlobalReachField) },
+  { name: "globalReachField", init: lazy('[data-field]:not([data-field="false" i])', async () => (await import("./global-reach-field.js")).initGlobalReachField) },
   // Counters build their columns before the reveal hides the figures for their fade.
   { name: "counters", init: lazy("[data-odometer]", async () => (await import("./counters.js")).initCounters) },
   { name: "heroVideo", init: initHeroVideo },

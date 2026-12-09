@@ -13,10 +13,17 @@ import { setup } from "./setup.js";
 // always open, and each step's photo ([data-step-image]) is moved beside that photo and fades
 // in when its step opens. The tabs also play by themselves (not under reduced motion): each
 // step's underline fills over its time (CSS) and its end opens the next step. They pause while
-// the pointer or keyboard focus is in the section (a click on a step restarts and runs its timer), and while it is off screen or the tab is hidden
-// (Tim chose no pause button, 2026-12-07). Every answer box takes the tallest
+// the pointer or keyboard focus is in the section (a click on a step restarts and runs its timer), and while the steps
+// are not in view or the tab is hidden: they wait until half the list (or half the screen) is in view, pause when it
+// scrolls away and carry on from where they were when it comes back (Tim chose no pause button, 2026-12-07). Every answer box takes the tallest
 // answer's height (--accordion-answer-min-h on the list), so the section never changes height as steps change.
 let count = 0;
+
+// "In view" for the step timer: half of the list, or (for a list taller than the screen) half the screen's height.
+export function enoughInView(entry, screenHeight = window.innerHeight) {
+  if (!entry.isIntersecting) return false;
+  return entry.intersectionRatio >= 0.5 || entry.intersectionRect.height >= screenHeight / 2;
+}
 
 export function initAccordions(root = document) {
   for (const list of root.querySelectorAll('[data-accordion="component"]')) {
@@ -150,7 +157,9 @@ function start(list, signal, keep) {
   // so the clicked question never moves; only the opening item animates. Items below close with the usual fold.
   const above = (other, part) => other.item.compareDocumentPosition(part.item) & Node.DOCUMENT_POSITION_FOLLOWING;
   const show = (part) => {
-    if (closeOthers)
+    // A shared photo and clock make these steps exclusive, regardless of the
+    // standalone list's multiple-answer setting.
+    if (tabs || closeOthers)
       for (const other of parts) {
         if (other === part) continue;
         if (!tabs && other.item.dataset.accordionOpen === "true" && above(other, part)) {
@@ -221,7 +230,12 @@ function start(list, signal, keep) {
       section.addEventListener("focusout", (event) => {
         if (!section.contains(event.relatedTarget)) pause("focus", false);
       }, { signal });
-      keep(new IntersectionObserver(([entry]) => pause("screen", !entry.isIntersecting))).observe(section);
+      // Off screen until the observer says otherwise, so no step runs before the list is seen.
+      pause("screen", true);
+      keep(new IntersectionObserver((entries) => {
+        const entry = entries[entries.length - 1];
+        pause("screen", !enoughInView(entry));
+      }, { threshold: [0, 0.25, 0.5, 0.75, 1] })).observe(list);
       document.addEventListener("visibilitychange", () => pause("hidden", document.hidden), { signal });
     }
   }

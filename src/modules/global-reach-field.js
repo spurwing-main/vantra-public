@@ -1,15 +1,17 @@
-/* Global reach field ([data-field] section, [data-field-cell], [data-field-image]): near the viewport,
-   read the drawn marks once into a mask; a mouse over the band brings up a gold layer through that mask
-   in a soft circle that trails the pointer. The frame loop runs only while the circle is catching up, so
-   a still pointer or a band off screen costs nothing. Only with a fine pointer and no reduced motion. */
+/* Field glow ([data-field] section, [data-field-cell], [data-field-image]): Global reach, and a Hero whose Pointer
+   glow switch is on (the Hero writes data-field="True" or "False"; "False" is skipped). Without a [data-field-cell]
+   the section is its own cell. Near the viewport, read the drawn marks once into a mask; a mouse over the band
+   brings up a gold layer through that mask in a soft circle that trails the pointer. The layer sits just above the
+   image, under everything that follows it. The frame loop runs only while the circle is catching up, so a still
+   pointer or a band off screen costs nothing. Only with a fine pointer and no reduced motion. */
 import { setup } from "./setup.js";
 
 const OK = "(prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine)";
 
 export function initGlobalReachField(root = document) {
   const ok = matchMedia(OK);
-  for (const section of root.querySelectorAll("[data-field]")) {
-    const cell = section.querySelector("[data-field-cell]");
+  for (const section of root.querySelectorAll('[data-field]:not([data-field="false" i])')) {
+    const cell = section.querySelector("[data-field-cell]") || section;
     const img = cell?.querySelector("[data-field-image]");
     if (!img || !ok.matches) continue;
     setup("field", section, ({ signal, keep }) => {
@@ -52,16 +54,16 @@ async function build(section, cell, img, ok, signal, keep) {
   }
   context.putImageData(data, 0, 0);
   canvas.toBlob((blob) => {
-    if (blob && !signal.aborted) wire(section, cell, URL.createObjectURL(blob), ok, signal, keep);
+    if (blob && !signal.aborted) wire(section, cell, img, URL.createObjectURL(blob), ok, signal, keep);
   });
 }
 
-function wire(section, cell, url, ok, signal, keep) {
+function wire(section, cell, img, url, ok, signal, keep) {
   const glow = document.createElement("div");
   glow.className = "global-reach_glow";
   glow.setAttribute("aria-hidden", "true");
   glow.style.setProperty("--field-mask", `url("${url}")`);
-  cell.append(glow);
+  img.after(glow);
   keep(() => {
     cancelAnimationFrame(raf);
     glow.remove();

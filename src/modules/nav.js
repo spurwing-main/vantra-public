@@ -72,7 +72,9 @@ function start(nav, signal, keep) {
       if (event.key !== "ArrowDown") return;
       event.preventDefault();
       showGroup(group);
-      requestAnimationFrame(() => focusables(panel)[0]?.focus());
+      requestAnimationFrame(() => {
+        if (!signal.aborted && openGroup === group) focusables(panel)[0]?.focus();
+      });
     }, { signal });
 
     panel.addEventListener("keydown", (event) => {
@@ -97,7 +99,7 @@ function start(nav, signal, keep) {
     if (open) {
       // As drawn, the phone menu opens with the Sectors list showing.
       if (groups[0]) showGroup(groups[0]);
-      requestAnimationFrame(() => focusables(menu)[0]?.focus());
+      requestAnimationFrame(() => { if (!signal.aborted && menuOpen()) focusables(menu)[0]?.focus(); });
     }
     else {
       showGroup(null);
@@ -139,7 +141,7 @@ function start(nav, signal, keep) {
 
   nav.addEventListener("focusout", () =>
     setTimeout(() => {
-      if (desktop() && !nav.contains(document.activeElement)) showGroup(null);
+      if (!signal.aborted && desktop() && !nav.contains(document.activeElement)) showGroup(null);
     }),
   { signal });
 
@@ -156,7 +158,9 @@ function start(nav, signal, keep) {
   // Browsers restore the scroll position around load: match it before the bar may animate.
   const settle = () => {
     setScrolled();
-    requestAnimationFrame(() => requestAnimationFrame(() => nav.setAttribute("data-nav-settled", "")));
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (!signal.aborted) nav.setAttribute("data-nav-settled", "");
+    }));
   };
   if (document.readyState === "complete") settle();
   else addEventListener("load", settle, { once: true, signal });
@@ -164,7 +168,11 @@ function start(nav, signal, keep) {
   nav.setAttribute("data-nav-ready", "");
   keep(() => {
     clearTimeout(timer);
+    setMenu(false, false);
+    // Once listeners are removed, return content to its non-interactive-script state.
+    menu.firstElementChild.inert = false;
     nav.removeAttribute("data-nav-ready");
     nav.removeAttribute("data-nav-settled");
+    nav.removeAttribute("data-scrolled");
   });
 }
