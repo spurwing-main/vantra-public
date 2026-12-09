@@ -168,7 +168,7 @@ describe("small modules", () => {
 
 describe("cover images", () => {
   it("sizes a cover image to the width it is drawn at", () => {
-    document.body.innerHTML = '<section data-wf--hero--variant="base"><img srcset="a.webp 500w, b.webp 3024w" sizes="100vw"></section>';
+    document.body.innerHTML = '<div class="hero-media"><img data-field-image srcset="a.webp 500w, b.webp 3024w" sizes="100vw"></div>';
     const img = document.querySelector("img");
     Object.defineProperty(img, "complete", { value: true });
     Object.defineProperty(img, "naturalWidth", { value: 3024 });

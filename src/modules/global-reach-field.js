@@ -1,6 +1,7 @@
-/* Field glow ([data-field] section, [data-field-cell], [data-field-image]): Global reach, and a Hero whose Pointer
-   glow switch is on (the Hero writes data-field="True" or "False"; "False" is skipped). Without a [data-field-cell]
-   the section is its own cell. Near the viewport, read the drawn marks once into a mask; a mouse over the band
+/* Field glow ([data-field] section, [data-field-cell], [data-field-image]): Global reach, and Hero media whose Pointer
+   glow switch is on (Hero media writes data-field="True" or "False"; "False" is skipped). Without a [data-field-cell]
+   the section is its own cell. The pointer is followed over the nearest [data-field-area] around it (the hero, so
+   its text and tab above the media do not end the glow), or over the section itself. Near the viewport, read the drawn marks once into a mask; a mouse over the band
    brings up a gold layer through that mask in a soft circle that trails the pointer. The layer sits just above the
    image, under everything that follows it. The frame loop runs only while the circle is catching up, so a still
    pointer or a band off screen costs nothing. Only with a fine pointer and no reduced motion. */
@@ -96,7 +97,8 @@ function wire(section, cell, img, url, ok, signal, keep) {
     raf = Math.abs(tx - x) + Math.abs(ty - y) > 0.4 ? requestAnimationFrame(step) : 0;
   };
 
-  section.addEventListener("pointerenter", (event) => {
+  const area = section.closest("[data-field-area]") || section;
+  area.addEventListener("pointerenter", (event) => {
     if (event.pointerType !== "mouse" || !ok.matches) return;
     lag = parseFloat(getComputedStyle(section).getPropertyValue("--field-lag")) || 0.12;
     aim(event);
@@ -105,7 +107,7 @@ function wire(section, cell, img, url, ok, signal, keep) {
     paint();
     glow.setAttribute("data-on", "");
   }, { signal });
-  section.addEventListener("pointermove", (event) => {
+  area.addEventListener("pointermove", (event) => {
     if (event.pointerType !== "mouse" || !ok.matches) return;
     aim(event);
     glow.setAttribute("data-on", "");
@@ -114,6 +116,6 @@ function wire(section, cell, img, url, ok, signal, keep) {
       raf = requestAnimationFrame(step);
     }
   }, { signal });
-  section.addEventListener("pointerleave", () => glow.removeAttribute("data-on"), { signal });
+  area.addEventListener("pointerleave", () => glow.removeAttribute("data-on"), { signal });
   section._fieldLoop = () => raf;
 }

@@ -162,6 +162,12 @@ describe("Field glow on a Hero (Pointer glow switch)", () => {
     initGlobalReachField();
     expect(document.querySelector("[data-field]").hasAttribute("data-field-ready")).toBe(true);
   });
+  it("starts on Hero media inside a hero that is the pointer area", () => {
+    document.body.innerHTML = '<section class="page-hero" data-field-area><div class="hero-media" data-field="True"><img class="hero-media_image" data-field-image src="a.png"></div><div class="page-hero_content">Text</div></section>';
+    initGlobalReachField();
+    expect(document.querySelector(".hero-media").hasAttribute("data-field-ready")).toBe(true);
+    expect(document.querySelector(".page-hero").hasAttribute("data-field-ready")).toBe(false);
+  });
   it("leaves a Hero with the switch off alone", () => {
     document.body.innerHTML = hero("False");
     initGlobalReachField();
