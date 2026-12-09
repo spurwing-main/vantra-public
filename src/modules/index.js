@@ -32,7 +32,7 @@ export const modules = [
   // vantra-loading for vantra-ready.
   {
     name: "reveal",
-    init: (root = document) => lazy('[data-reveal]:not([data-reveal="off"]), [data-heading-reveal]:not([data-heading-reveal="off"])',
+    init: (root = document) => lazy('[data-reveal]:not([data-reveal="off"]), [data-heading-reveal]:not([data-heading-reveal="off" i], [data-heading-reveal="false" i])',
       async () => (await import("./reveal.js")).initReveal)(root).finally(ready),
   },
 ];

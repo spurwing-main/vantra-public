@@ -13,10 +13,11 @@ beforeEach(() => {
 describe("reveal", () => {
   it("splits only contract headings and leaves opted-out ones", async () => {
     document.body.innerHTML = `<h1 data-heading-reveal="hero">Hero</h1><h2 data-heading-reveal>Two</h2>
-      <h2 data-heading-reveal="off">Off</h2><h2 class="title_text">Old</h2>`;
+      <h2 data-heading-reveal="off">Off</h2><h2 data-heading-reveal="False">Title with Reveal off</h2>
+      <h2 data-heading-reveal="True">On</h2><h2 class="title_text">Old</h2>`;
     const { initReveal } = await import("./reveal.js");
     await initReveal();
-    expect(splitText.mock.calls.map(([el]) => el.textContent)).toEqual(["Hero", "Two"]);
+    expect(splitText.mock.calls.map(([el]) => el.textContent)).toEqual(["Hero", "Two", "On"]);
   });
 
   it("hides the hero heading's words in the frame they are split", async () => {
