@@ -16,7 +16,8 @@ import { setup } from "./setup.js";
 // the pointer or keyboard focus is in the section (a click on a step restarts and runs its timer), and while the steps
 // are not in view or the tab is hidden: they wait until half the list (or half the screen) is in view, pause when it
 // scrolls away and carry on from where they were when it comes back (Tim chose no pause button, 2026-12-07). Every answer box takes the tallest
-// answer's height (--accordion-answer-min-h on the list), so the section never changes height as steps change.
+// answer's height (--accordion-answer-min-h on the list), so the section never changes height as steps change; where
+// each open step keeps its own height (phones), the CSS floors the list at --accordion-list-min-h instead.
 let count = 0;
 
 // "In view" for the step timer: half of the list, or (for a list taller than the screen) half the screen's height.
@@ -194,8 +195,15 @@ function start(list, signal, keep) {
   if (tabs) {
     const evenOut = () => {
       list.style.removeProperty("--accordion-answer-min-h");
+      list.style.removeProperty("--accordion-list-min-h");
       const tallest = Math.max(0, ...parts.map((p) => p.inner.scrollHeight));
       list.style.setProperty("--accordion-answer-min-h", `${tallest}px`);
+      // The list's height with its tallest step open (every row without its answer, plus the tallest answer), for
+      // layouts where each open step keeps its own text height (phones): what follows the list never moves.
+      const box = (el) => el.getBoundingClientRect().height;
+      const rows = parts.reduce((sum, p) => sum + box(p.item) - box(p.panel), 0);
+      const rest = box(list) - parts.reduce((sum, p) => sum + box(p.item), 0);
+      list.style.setProperty("--accordion-list-min-h", `${Math.ceil(rest + rows + tallest)}px`);
     };
     evenOut();
     keep(new ResizeObserver(evenOut)).observe(list);
