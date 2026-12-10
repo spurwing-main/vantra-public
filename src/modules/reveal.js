@@ -10,6 +10,10 @@
      Whatever comes into view in the same frame moves as one group, 80ms apart.
    - [data-reveal="off"], or anything inside .w-condition-invisible, is left alone.
    Start states are data-reveal-start with --reveal-opacity and --reveal-transform (see motion.js).
+   A split heading keeps its words as its accessible name: splitText hides each split word from assistive
+   tech and stands in a visually hidden copy drawn by CSS generated content, which axe and some screen
+   readers don't read, so the heading takes aria-label with its own text (unless it is named already),
+   set once before the first split so re-splits leave it alone, and removed again on revert.
    CSS hides content while html.vantra-loading; once this has set every start state, the bundle tells
    the loader, which swaps it for vantra-ready. Reduced motion skips all of it. splitText loads only
    when the page has a heading to split. */
@@ -84,10 +88,27 @@ export function initReveal(root = document) {
   });
 }
 
+// The text a heading reads as, before it is split: a line break counts as a space, soft hyphens drop.
+export function headingText(el) {
+  const copy = el.cloneNode(true);
+  for (const br of copy.querySelectorAll("br")) br.replaceWith(" ");
+  return copy.textContent.replace(/\u00ad/g, "").replace(/\s+/g, " ").trim();
+}
+
+// Names the heading with its own text while its words are split, unless it is named already.
+function nameHeading(h, keep) {
+  if (h.hasAttribute("aria-label") || h.hasAttribute("aria-labelledby")) return;
+  const text = headingText(h);
+  if (!text) return;
+  h.setAttribute("aria-label", text);
+  keep(() => h.removeAttribute("aria-label"));
+}
+
 function splitHeading(h, splitText, keep) {
   const cfg = (window.headingReveal ||= { duration: 1, stagger: 0.05, delay: 0.2, margin: "0px 0px -15% 0px" });
   h.setAttribute("data-heading-split", "");
   keep(() => h.removeAttribute("data-heading-split"));
+  nameHeading(h, keep);
   const hero = h.dataset.headingReveal === "hero";
   let played = false;
   let go = hero;

@@ -43,6 +43,51 @@ describe("reveal", () => {
     expect(splitText).not.toHaveBeenCalled();
   });
 
+  // Splits as motion-plus does: words hidden from assistive tech, each with a label span; re-splits on demand.
+  const splitLikeMotion = () => splitText.mockImplementation((el, done) => {
+    const original = [...el.childNodes];
+    const text = el.textContent;
+    const draw = () => {
+      el.innerHTML = text.split(/\s+/).filter(Boolean)
+        .map((word) => `<span data-split-label="${word}"></span><span aria-hidden="true">${word}</span>`).join(" ");
+      done({ words: [...el.querySelectorAll("[aria-hidden]")] });
+    };
+    draw();
+    return { resplit: draw, revert: () => el.replaceChildren(...original) };
+  });
+
+  it("names each split heading with its own text and keeps the name through a re-split", async () => {
+    splitLikeMotion();
+    document.body.innerHTML = `<h1 data-heading-reveal="hero">Senior hires<br>across &amp; beyond</h1>
+      <h2 data-heading-reveal>Brief\u00adus</h2><h2 data-heading-reveal="off">Off</h2>`;
+    const { initReveal } = await import("./reveal.js");
+    await initReveal();
+    const [hero, two, off] = document.querySelectorAll("h1, h2");
+    expect(hero.getAttribute("aria-label")).toBe("Senior hires across & beyond");
+    expect(two.getAttribute("aria-label")).toBe("Briefus");
+    expect(off.hasAttribute("aria-label")).toBe(false);
+    for (const { value } of splitText.mock.results) value.resplit();
+    expect(hero.getAttribute("aria-label")).toBe("Senior hires across & beyond");
+    expect(hero.querySelector("[aria-hidden]")).not.toBeNull();
+  });
+
+  it("keeps an author's name and removes only its own on revert", async () => {
+    splitLikeMotion();
+    document.body.innerHTML = `<h2 data-heading-reveal aria-label="Set by hand">Two words</h2>
+      <h2 data-heading-reveal aria-labelledby="x">Named elsewhere</h2><h2 data-heading-reveal>Plain heading</h2>`;
+    const { initReveal } = await import("./reveal.js");
+    const { release } = await import("./setup.js");
+    await initReveal();
+    const [byHand, labelled, plain] = document.querySelectorAll("h2");
+    expect(byHand.getAttribute("aria-label")).toBe("Set by hand");
+    expect(labelled.hasAttribute("aria-label")).toBe(false);
+    expect(plain.getAttribute("aria-label")).toBe("Plain heading");
+    release(document, "reveal");
+    expect(byHand.getAttribute("aria-label")).toBe("Set by hand");
+    expect(plain.hasAttribute("aria-label")).toBe(false);
+    expect(plain.innerHTML).toBe("Plain heading");
+  });
+
   it("hides nothing under reduced motion", async () => {
     stubBrowser({ reduced: true });
     document.body.innerHTML = '<p data-reveal>a</p><h1 data-heading-reveal="hero">b</h1>';
