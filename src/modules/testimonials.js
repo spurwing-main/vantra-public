@@ -27,7 +27,16 @@ function start(carousel, track, signal, keep) {
     keep(() => carousel.removeAttribute("data-single"));
     return;
   }
-  cards.forEach((card, i) => card.setAttribute("aria-label", `${i + 1} of ${cards.length}`));
+  // The APG carousel pattern: the labelled region is a "carousel", each card a "slide" group named "1 of 3".
+  const region = [carousel, track].find((el) => el.getAttribute("role") === "region") || track;
+  region.setAttribute("role", "region");
+  region.setAttribute("aria-roledescription", "carousel");
+  if (!region.hasAttribute("aria-label") && !region.hasAttribute("aria-labelledby")) region.setAttribute("aria-label", "Testimonials");
+  cards.forEach((card, i) => {
+    card.setAttribute("role", "group");
+    card.setAttribute("aria-roledescription", "slide");
+    card.setAttribute("aria-label", `${i + 1} of ${cards.length}`);
+  });
   for (const img of track.querySelectorAll("img")) img.draggable = false;
 
   // The scroll position that centres a card in the row.

@@ -104,6 +104,23 @@ describe("small modules", () => {
     expect(document.querySelector("[data-carousel-prev]").getAttribute("aria-disabled")).toBe("true");
   });
 
+  it("marks the testimonials as an APG carousel: a labelled carousel region of slide groups", () => {
+    document.body.innerHTML = `<section data-carousel><button data-carousel-prev></button><button data-carousel-next></button>
+      <div role="region" aria-label="Testimonials" tabindex="0" data-carousel-track>
+      <div data-carousel-item></div><div data-carousel-item></div><div data-carousel-item></div></div></section>`;
+    Element.prototype.scrollTo ||= function () {};
+    initTestimonials();
+    const region = document.querySelector("[data-carousel-track]");
+    expect(region.getAttribute("role")).toBe("region");
+    expect(region.getAttribute("aria-roledescription")).toBe("carousel");
+    expect(region.getAttribute("aria-label")).toBe("Testimonials");
+    expect(document.querySelector("[data-carousel]").hasAttribute("role")).toBe(false);
+    const slides = [...document.querySelectorAll("[data-carousel-item]")];
+    expect(slides.map((s) => s.getAttribute("role"))).toEqual(["group", "group", "group"]);
+    expect(slides.map((s) => s.getAttribute("aria-roledescription"))).toEqual(["slide", "slide", "slide"]);
+    expect(slides.map((s) => s.getAttribute("aria-label"))).toEqual(["1 of 3", "2 of 3", "3 of 3"]);
+  });
+
   it("opens the first sector and moves focus with arrow keys", () => {
     document.body.innerHTML = `<div data-sectors>${[1, 2, 3].map(() =>
       '<div data-sector><button data-sector-toggle></button><div data-sector-content><a href="#">x</a></div></div>').join("")}</div>`;
