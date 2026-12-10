@@ -6,6 +6,7 @@ import { initNav } from "./nav.js";
 import { initTestimonials } from "./testimonials.js";
 import { initSectors } from "./sectors.js";
 import { initFooterYear } from "./footer-year.js";
+import { contactHref, initContactLinks } from "./contact-links.js";
 import { initHeroVideo } from "./hero-video.js";
 import { initCoverImages } from "./cover-images.js";
 import { initFolderCards } from "./folder-cards.js";
@@ -220,6 +221,29 @@ describe("reveal", () => {
       <div class="w-dyn-item">b</div><div class="w-dyn-item w-condition-invisible">c</div></div></div></div>`;
     const items = groupItems(document.querySelector("[data-reveal]"));
     expect(items.map((el) => el.textContent)).toEqual(["a", "b"]);
+  });
+});
+
+describe("contact links", () => {
+  it("turns the shown email or phone number into the link", () => {
+    expect(contactHref(" contact@vantrapartners.com ")).toBe("mailto:contact@vantrapartners.com");
+    expect(contactHref("+44 (0) 1423 802 178")).toBe("tel:+441423802178");
+    expect(contactHref("01423 802178")).toBe("tel:01423802178");
+    expect(contactHref("LinkedIn")).toBe(null);
+    expect(contactHref("Email us")).toBe(null);
+    expect(contactHref("2026")).toBe(null);
+  });
+
+  it("rewrites marked links only, and keeps other links as set", () => {
+    document.body.innerHTML = `<a data-contact-link href="mailto:old@example.com"><span>new@vantrapartners.com</span></a>
+      <a data-contact-link href="tel:+440000000"><div class="triangle"></div><div>+44 (0) 1423 802 178</div></a>
+      <a data-contact-link href="https://www.linkedin.com/company/x">LinkedIn</a>
+      <a href="mailto:keep@example.com">other@example.com</a>`;
+    initContactLinks();
+    initContactLinks();
+    expect([...document.querySelectorAll("a")].map((a) => a.getAttribute("href"))).toEqual([
+      "mailto:new@vantrapartners.com", "tel:+441423802178", "https://www.linkedin.com/company/x", "mailto:keep@example.com",
+    ]);
   });
 });
 
