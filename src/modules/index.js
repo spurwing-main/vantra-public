@@ -5,6 +5,8 @@ import { initFooterYear } from "./footer-year.js";
 import { initHeroVideo } from "./hero-video.js";
 import { initCoverImages } from "./cover-images.js";
 import { initContactLinks } from "./contact-links.js";
+import { initFaqSchema } from "./faq-schema.js";
+import { initTeamLabels } from "./team-labels.js";
 
 // Start a module from its own file, only when `hook` matches something on the page.
 // Tell the loader every start state is set.
@@ -29,6 +31,8 @@ export const modules = [
   { name: "coverImages", init: initCoverImages },
   { name: "footerYear", init: initFooterYear },
   { name: "contactLinks", init: initContactLinks },
+  { name: "faqSchema", init: initFaqSchema },
+  { name: "teamLabels", init: initTeamLabels },
   { name: "inView", init: lazy("[data-in-view-watch]", async () => (await import("./in-view.js")).initInView) },
   // The reveal sets the last start states; when it settles (or finds nothing to reveal) the loader swaps
   // vantra-loading for vantra-ready.
