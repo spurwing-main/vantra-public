@@ -60,11 +60,12 @@ export function initReveal(root = document) {
       });
     };
     const late = { duration: reveal, ease: EASE, delay: spread(stagger, { startDelay: 0.6 }) };
-    play(root.querySelectorAll('[data-reveal="intro"]'),
+    const shown = (sel) => [...root.querySelectorAll(sel)].filter((el) => !el.closest(SKIP));
+    play(shown('[data-reveal="intro"]'),
       { opacity: "0", transform: "translateY(1rem)" }, { opacity: [0, 1], transform: ["translateY(1rem)", "translateY(0rem)"] }, late);
-    play(root.querySelectorAll('[data-reveal="intro-x"]'),
+    play(shown('[data-reveal="intro-x"]'),
       { opacity: "0", transform: "translateX(-0.75rem)" }, { opacity: [0, 1], transform: ["translateX(-0.75rem)", "translateX(0rem)"] }, late);
-    play(root.querySelectorAll('[data-reveal="media"]'),
+    play(shown('[data-reveal="media"]'),
       { transform: "scale(1.06)" }, { transform: ["scale(1.06)", "scale(1)"] }, { duration: intro, ease: EASE_EVEN });
 
     const singles = [...root.querySelectorAll('[data-reveal=""]')].filter((el) => !el.closest(SKIP));

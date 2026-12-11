@@ -101,7 +101,7 @@ describe("Home audit regressions", () => {
   });
 });
 
-describe("Step timer runs only while the steps are in view (Tim, 9 December)", () => {
+describe("Step timer runs only while the steps are in view", () => {
   const observe = () => {
     const seen = [];
     globalThis.IntersectionObserver = window.IntersectionObserver = class {

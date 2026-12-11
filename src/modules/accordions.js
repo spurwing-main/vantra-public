@@ -15,7 +15,7 @@ import { setup } from "./setup.js";
 // step's underline fills over its time (CSS) and its end opens the next step. They pause while
 // the pointer or keyboard focus is in the section (a click on a step restarts and runs its timer), and while the steps
 // are not in view or the tab is hidden: they wait until half the list (or half the screen) is in view, pause when it
-// scrolls away and carry on from where they were when it comes back (Tim chose no pause button, 2026-12-07). Every answer box takes the tallest
+// scrolls away and carry on from where they were when it comes back (no pause button: none is designed). Every answer box takes the tallest
 // answer's height (--accordion-answer-min-h on the list), so the section never changes height as steps change; where
 // each open step keeps its own height (phones), the CSS floors the list at --accordion-list-min-h instead.
 let count = 0;

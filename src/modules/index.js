@@ -1,5 +1,5 @@
 // Each module, in start order. Small ones load with the bundle; the rest load only when their
-// hook is on the page, so a page without them never downloads them (or Motion).
+// hook is on the page, so a page without them never downloads them.
 import { initNav } from "./nav.js";
 import { initFooterYear } from "./footer-year.js";
 import { initHeroVideo } from "./hero-video.js";

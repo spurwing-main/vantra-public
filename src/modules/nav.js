@@ -31,12 +31,6 @@ function start(nav, signal, keep) {
   });
 
   const showGroup = (target) => {
-    // The list grows from under its button.
-    if (target && target !== openGroup) {
-      const list = panelOf(target).firstElementChild;
-      const t = triggerOf(target).getBoundingClientRect();
-      if (list) list.style.setProperty("--nav-origin-x", `${t.left + t.width / 2 - list.getBoundingClientRect().left}px`);
-    }
     openGroup = target;
     for (const group of groups) {
       group.dataset.open = String(group === target);

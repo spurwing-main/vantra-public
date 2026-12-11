@@ -3,7 +3,7 @@
    while the row has focus; a mouse drags the row and it settles on the nearest card.
    Nothing moves by itself. Reduced motion jumps instead of sliding.
    Opens on the middle card on desktop, so both arrows start blue; on phones (under 768px) on the first card
-   with Previous disabled, as Paul drew it. */
+   with Previous disabled, as designed. */
 import { setup } from "./setup.js";
 
 const KEYS = { ArrowRight: 1, ArrowLeft: -1 };

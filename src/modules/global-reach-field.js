@@ -117,5 +117,4 @@ function wire(section, cell, img, url, ok, signal, keep) {
     }
   }, { signal });
   area.addEventListener("pointerleave", () => glow.removeAttribute("data-on"), { signal });
-  section._fieldLoop = () => raf;
 }
