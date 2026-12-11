@@ -164,7 +164,7 @@
     bundle.type = "module";
     bundle.src = source.url;
     bundle.onload = () => {
-      console.log(`[${namespace}] JS bundle loaded`, {
+      if (devMode) console.log(`[${namespace}] JS bundle loaded`, {
         environment,
         source: source.kind,
         url: source.url,

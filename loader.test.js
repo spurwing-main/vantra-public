@@ -204,9 +204,21 @@ describe("code source boundaries", () => {
     const urls = [...dom.window.document.querySelectorAll('script[type="module"]')].map((script) => script.src);
     const config = dom.window.vantra.boot;
     const panel = Boolean(dom.window.document.querySelector("[data-loader-panel]"));
+    dom.window.document.querySelectorAll('script[type="module"]').forEach((script) => script.onload?.());
+    const log = dom.window.console.log;
     dom.window.close();
-    return { fetchMock, urls, config, panel };
+    return { fetchMock, urls, config, panel, log };
   }
+
+  it("writes no console line on the client's domain", async () => {
+    const result = await boot({ host: "example.com", query: "" });
+    expect(result.log).not.toHaveBeenCalled();
+  });
+
+  it("writes the console line on staging", async () => {
+    const result = await boot({ query: "?env=live" });
+    expect(result.log).toHaveBeenCalledWith("[vantra] JS bundle loaded", expect.any(Object));
+  });
 
   it.each(["example.com", "example.webflow.io.attacker.test", "localhost.attacker.test"])(
     "ignores URL and session overrides on %s even with dev enabled", async (host) => {
