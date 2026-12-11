@@ -3,9 +3,9 @@
      and its words rise into it, 50ms apart, when 15% into the screen. ="hero" plays on load after 0.2s;
      it is not hidden by CSS first (it is the page's largest text): its words are hidden in the frame they
      are split, then rise. ="off", or "False" from a Title with Reveal off, opts out.
-   - [data-reveal="intro"] rises 16px and fades in, [data-reveal="intro-x"] slides in from the left,
+   - [data-reveal="intro"] rises 1rem and fades in, [data-reveal="intro-x"] slides in from the left,
      80ms apart, from 0.6s; [data-reveal="media"] settles from 1.06 to 1.
-   - [data-reveal] (empty) fades in and rises 24px when its top passes 88% of the screen, once;
+   - [data-reveal] (empty) fades in and rises 1.5rem when its top passes 88% of the screen, once;
      [data-reveal="group"] does the same for its items (direct children, or collection items inside it).
      Whatever comes into view in the same frame moves as one group, 80ms apart.
    - [data-reveal="off"], or anything inside .w-condition-invisible, is left alone.
@@ -23,7 +23,7 @@ import { release, setup } from "./setup.js";
 
 const HEAD = '[data-heading-reveal]:not([data-heading-reveal="off" i], [data-heading-reveal="false" i])';
 const SKIP = '.w-condition-invisible, [data-reveal="off"]';
-const RISE = { opacity: "0", transform: "translateY(24px)" };
+const RISE = { opacity: "0", transform: "translateY(1.5rem)" };
 
 // A group's items: its direct children, or the collection items inside a collection list child.
 export function groupItems(group) {
@@ -61,9 +61,9 @@ export function initReveal(root = document) {
     };
     const late = { duration: reveal, ease: EASE, delay: spread(stagger, { startDelay: 0.6 }) };
     play(root.querySelectorAll('[data-reveal="intro"]'),
-      { opacity: "0", transform: "translateY(16px)" }, { opacity: [0, 1], transform: ["translateY(16px)", "translateY(0px)"] }, late);
+      { opacity: "0", transform: "translateY(1rem)" }, { opacity: [0, 1], transform: ["translateY(1rem)", "translateY(0rem)"] }, late);
     play(root.querySelectorAll('[data-reveal="intro-x"]'),
-      { opacity: "0", transform: "translateX(-12px)" }, { opacity: [0, 1], transform: ["translateX(-12px)", "translateX(0px)"] }, late);
+      { opacity: "0", transform: "translateX(-0.75rem)" }, { opacity: [0, 1], transform: ["translateX(-0.75rem)", "translateX(0rem)"] }, late);
     play(root.querySelectorAll('[data-reveal="media"]'),
       { transform: "scale(1.06)" }, { transform: ["scale(1.06)", "scale(1)"] }, { duration: intro, ease: EASE_EVEN });
 
@@ -76,7 +76,7 @@ export function initReveal(root = document) {
     }
     keep(inViewBatch(items.keys(), (batch) => {
       play(batch.flatMap((target) => items.get(target)), RISE,
-        { opacity: [0, 1], transform: ["translateY(24px)", "translateY(0px)"] }, { duration: reveal, ease: EASE, delay: spread(stagger) });
+        { opacity: [0, 1], transform: ["translateY(1.5rem)", "translateY(0rem)"] }, { duration: reveal, ease: EASE, delay: spread(stagger) });
     }, { margin: "0px 0px -12% 0px", amount: 0 }));
 
     const headings = [...root.querySelectorAll(HEAD)];
