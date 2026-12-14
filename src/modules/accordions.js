@@ -5,7 +5,7 @@ import { setup } from "./setup.js";
 // Accordions (FAQ lists and How we work steps): each list ([data-accordion="component"])
 // opens and closes its own items. Without this script every answer stays open and readable.
 // Closed answers stay in the markup and are inert, so links cannot receive focus while folded.
-// The fold height is Motion (below); the fade and timings are CSS (misc, motion).
+// The fold height is Motion (below), except Steps, which slide (swap); the fade and timings are CSS (misc, motion).
 // Opening one item and closing the other happen in the same frame; while they move, the
 // clicked question is held where it was on screen, so the page does not jump.
 // A list inside [data-accordion-open-first] starts with its first item open. When its section
@@ -94,15 +94,45 @@ function start(list, signal, keep) {
     });
   };
 
-  const set = (part, open) => {
+  const mark = (part, open) => {
     if (!open && part.panel.contains(document.activeElement)) part.trigger.focus();
-    // Where the fold is now (mid-way, if it is still moving), before the state changes the layout.
-    part.anim?.stop();
-    const from = part.panel.getBoundingClientRect().height;
     part.inner.inert = !open;
     part.item.dataset.accordionOpen = String(open);
     part.trigger.setAttribute("aria-expanded", String(open));
+  };
+  const set = (part, open) => {
+    // Where the fold is now (mid-way, if it is still moving), before the state changes the layout.
+    part.anim?.stop();
+    const from = part.panel.getBoundingClientRect().height;
+    mark(part, open);
     fold(part, open, from);
+  };
+
+  // Steps (tabs): the step changes at once, then each row that moved slides from where it was on screen to its new
+  // place, and the opening answer is uncovered from the top at the same pace. Only transform and clip-path move, so
+  // no height changes while it plays: Safari has no page layout to redo each frame (a height fold jittered there).
+  const swap = (target) => {
+    const before = parts.map((p) => p.item.getBoundingClientRect().top);
+    for (const p of parts) {
+      p.anim?.stop();
+      p.slide?.stop();
+      p.item.style.transform = "";
+      p.panel.style.clipPath = "";
+      p.panel.style.height = "";
+      p.item.removeAttribute("data-accordion-closing");
+    }
+    for (const p of parts) mark(p, p === target);
+    if (!list.hasAttribute("data-accordion-ready") || still.matches) return;
+    const options = { duration: token("--motion-base", 0.3), ease: EASE };
+    parts.forEach((p, i) => {
+      const by = before[i] - p.item.getBoundingClientRect().top;
+      if (Math.abs(by) >= 0.5) p.slide = animate(p.item, { transform: [`translateY(${by}px)`, "none"] }, options);
+    });
+    const reveal = animate(target.panel, { clipPath: ["inset(0 0 100% 0)", "inset(0 0 0% 0)"] }, options);
+    target.anim = reveal;
+    reveal.then(() => {
+      if (target.anim === reveal) target.panel.style.clipPath = "";
+    });
   };
 
   // Hold the clicked question still while the items above it fold: whenever the fold moves it
@@ -113,6 +143,9 @@ function start(list, signal, keep) {
     hold++;
     for (const p of parts) {
       p.anim?.stop();
+      p.slide?.stop();
+      p.item.style.transform = "";
+      p.panel.style.clipPath = "";
       p.inner.inert = false;
       p.trigger.setAttribute("aria-expanded", "true");
       p.panel.style.height = "";
@@ -158,12 +191,16 @@ function start(list, signal, keep) {
   // so the clicked question never moves; only the opening item animates. Items below close with the usual fold.
   const above = (other, part) => other.item.compareDocumentPosition(part.item) & Node.DOCUMENT_POSITION_FOLLOWING;
   const show = (part) => {
-    // A shared photo and clock make these steps exclusive, regardless of the
-    // standalone list's multiple-answer setting.
-    if (tabs || closeOthers)
+    if (tabs) {
+      swap(part);
+      showImage(part);
+      return;
+    }
+    // Steps are always one at a time (swap); other lists follow their multiple-answer setting.
+    if (closeOthers)
       for (const other of parts) {
         if (other === part) continue;
-        if (!tabs && other.item.dataset.accordionOpen === "true" && above(other, part)) {
+        if (other.item.dataset.accordionOpen === "true" && above(other, part)) {
           other.item.setAttribute("data-accordion-instant", "");
           requestAnimationFrame(() => requestAnimationFrame(() => other.item.removeAttribute("data-accordion-instant")));
         }

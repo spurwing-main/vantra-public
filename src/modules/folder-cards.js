@@ -1,17 +1,18 @@
 /* Folder cards ([data-stack] list, [data-stack-item] cards): each card gets --i (its place, from 0) and
-   --n (the number of cards) for the CSS. If the tallest card would not fit below its place in the stack,
-   lift the stack's start (--fc-stack-top) so it does, keeping the drawn overlaps; and give each card the
-   next card's real sticky top (--fc-next-top) for its settle-back, and margins (--fc-margin-top,
-   --fc-margin-bottom) so the stack leaves as one. Runs on resize only. */
+   --n (the number of cards) for the CSS. The stack's height from the first card's top to the lowest card's bottom
+   goes on the list (--fc-span); the CSS lifts the stack's start so the tallest card fits on a screen with Safari's
+   toolbar shown (100svh), keeping the drawn overlaps. Each card also gets the next card's real sticky top
+   (--fc-next-top) for its settle-back, and margins (--fc-margin-top, --fc-margin-bottom) so the stack leaves as one.
+   Runs again only when the cards or the stack's place change: Safari's toolbar showing or hiding while scrolling
+   changes neither, so nothing moves mid-scroll. */
 import { setup } from "./setup.js";
 
 const topOf = (card) => parseFloat(getComputedStyle(card).top);
 
 function measure(list, cards) {
-  list.style.removeProperty("--fc-stack-top");
   let tops = cards.map(topOf);
-  const need = Math.max(...cards.map((card, i) => tops[i] + card.offsetHeight - (innerHeight - 16)));
-  if (need > 0) list.style.setProperty("--fc-stack-top", `${tops[0] - need}px`);
+  const span = Math.max(...cards.map((card, i) => tops[i] - tops[0] + card.offsetHeight));
+  list.style.setProperty("--fc-span", `${span}px`);
   cards.forEach((card, i) => {
     if (cards[i + 1]) card.style.setProperty("--fc-next-top", getComputedStyle(cards[i + 1]).top);
   });
@@ -42,11 +43,24 @@ export function initFolderCards(root = document) {
         card.style.setProperty("--i", String(i));
         card.style.setProperty("--n", String(cards.length));
       });
-      measure(list, cards);
-      const observer = keep(new ResizeObserver(() => measure(list, cards)));
+      let width = 0;
+      let first = 0;
+      const update = () => {
+        measure(list, cards);
+        width = innerWidth;
+        first = topOf(cards[0]);
+      };
+      update();
+      const observer = keep(new ResizeObserver(update));
       for (const card of cards) observer.observe(card);
-      addEventListener("resize", () => measure(list, cards), { signal });
-      keep(() => list.removeAttribute("data-stack-ready"));
+      // A resize from Safari's toolbar leaves the width and the stack's start as they were: skip it.
+      addEventListener("resize", () => {
+        if (innerWidth !== width || topOf(cards[0]) !== first) update();
+      }, { signal });
+      keep(() => {
+        list.removeAttribute("data-stack-ready");
+        list.style.removeProperty("--fc-span");
+      });
     });
   }
 }
