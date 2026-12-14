@@ -11,9 +11,12 @@ export function initCoverImages(root = document) {
   for (const img of root.querySelectorAll(COVER_IMAGES)) {
     if (!img.srcset) continue;
     setup("coverImage", img, ({ signal, keep }) => {
+      /* The shape is read once: the browser scales naturalWidth and naturalHeight to the current sizes and rounds
+         them, so re-reading it after each change can move the result by a pixel and sizes never settles. */
+      let ratio = 0;
       const fit = () => {
         const box = img.getBoundingClientRect();
-        const ratio = img.naturalWidth / img.naturalHeight;
+        if (!ratio && img.naturalHeight) ratio = img.naturalWidth / img.naturalHeight;
         if (!box.width || !ratio) return;
         const drawn = `${Math.ceil(Math.max(box.width, box.height * ratio))}px`;
         if (img.sizes !== drawn) img.sizes = drawn;
