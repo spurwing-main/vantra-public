@@ -92,8 +92,7 @@ function start(nav, signal, keep) {
     // Brief us stays in the bar on phones; only the list (the menu's first part) closes.
     menu.firstElementChild.inert = !desktop() && !open;
     if (open) {
-      // As drawn, the phone menu opens with the Sectors list showing.
-      if (groups[0]) showGroup(groups[0]);
+      // The phone menu opens with the Sectors list closed; Sectors opens it (Paul and Tim, 14 Dec).
       requestAnimationFrame(() => { if (!signal.aborted && menuOpen()) focusables(menu)[0]?.focus(); });
     }
     else {
@@ -124,7 +123,7 @@ function start(nav, signal, keep) {
   // Escape closes an open dropdown first, then the phone menu.
   document.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") return;
-    // On phones the menu opens with Sectors showing, so Escape closes the whole menu.
+    // On phones Escape closes the whole menu.
     if (menuOpen() && !desktop()) setMenu(false);
     else if (openGroup) {
       const group = openGroup;
