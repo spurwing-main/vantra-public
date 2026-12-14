@@ -5,9 +5,10 @@ import { setup } from "./setup.js";
 // Accordions (FAQ lists and How we work steps): each list ([data-accordion="component"])
 // opens and closes its own items. Without this script every answer stays open and readable.
 // Closed answers stay in the markup and are inert, so links cannot receive focus while folded.
-// The fold height is Motion (below), except Steps, which slide (swap); the fade and timings are CSS (misc, motion).
-// Opening one item and closing the other happen in the same frame; while they move, the
-// clicked question is held where it was on screen, so the page does not jump.
+// The fold height is the browser's own animation (below), except Steps, which slide (swap); the fade and timings are
+// CSS (misc, motion). Opening one item and closing the other start in the same frame and slide together; the page
+// never scrolls, so a question above that shuts lets the clicked one glide up. Scrolling the
+// page to hold it still flashed on iPhone, where Safari can show the scroll a frame after the fold.
 // A list inside [data-accordion-open-first] starts with its first item open. When its section
 // ([data-steps]) also has a photo marked [data-step-media] (How we work), the list acts as tabs: one step is
 // always open, and each step's photo ([data-step-image]) is moved beside that photo and fades
@@ -69,14 +70,14 @@ function start(list, signal, keep) {
     shown = part.image;
   };
 
-  // Heights are driven by Motion (interruptible: a new click starts from wherever the fold is). The CSS keeps
+  // Heights are a browser animation (interruptible: a new click starts from wherever the fold is). The CSS keeps
   // the folded and open looks; [data-accordion-motion] turns its own height transition off, and while an item
   // closes [data-accordion-closing] keeps its text laid out so it folds away rather than vanishing.
   const still = matchMedia("(prefers-reduced-motion: reduce)");
   list.setAttribute("data-accordion-motion", "");
   const fold = (part, open, from, after) => {
     const { panel, item } = part;
-    const instant = !list.hasAttribute("data-accordion-ready") || still.matches || item.hasAttribute("data-accordion-instant");
+    const instant = !list.hasAttribute("data-accordion-ready") || still.matches;
     item.toggleAttribute("data-accordion-closing", !open && !instant);
     panel.style.height = "";
     const to = open ? panel.getBoundingClientRect().height : 0;
@@ -85,13 +86,13 @@ function start(list, signal, keep) {
       after?.();
       return;
     }
-    part.anim = animate(panel, { height: [`${from}px`, `${to}px`] }, { duration: token("--motion-base", 0.3), ease: EASE });
-    part.anim.then(() => {
+    // The browser runs the frames, not the script, so Safari keeps them even when the page is busy.
+    part.anim = panel.animate({ height: [`${from}px`, `${to}px`] }, { duration: token("--motion-base", 0.3) * 1000, easing: `cubic-bezier(${EASE})` });
+    part.anim.onfinish = () => {
       if (item.dataset.accordionOpen !== String(open)) return;
-      panel.style.height = "";
       item.removeAttribute("data-accordion-closing");
       after?.();
-    });
+    };
   };
 
   const mark = (part, open) => {
@@ -102,8 +103,8 @@ function start(list, signal, keep) {
   };
   const set = (part, open) => {
     // Where the fold is now (mid-way, if it is still moving), before the state changes the layout.
-    part.anim?.stop();
     const from = part.panel.getBoundingClientRect().height;
+    part.anim?.cancel();
     mark(part, open);
     fold(part, open, from);
   };
@@ -114,7 +115,7 @@ function start(list, signal, keep) {
   const swap = (target) => {
     const before = parts.map((p) => p.item.getBoundingClientRect().top);
     for (const p of parts) {
-      p.anim?.stop();
+      p.anim?.cancel();
       p.slide?.stop();
       p.item.style.transform = "";
       p.panel.style.clipPath = "";
@@ -135,14 +136,9 @@ function start(list, signal, keep) {
     });
   };
 
-  // Hold the clicked question still while the items above it fold: whenever the fold moves it
-  // down or up the page, scroll by the same amount (straight away, then each frame). Scrolling
-  // by the visitor does not move it on the page, so it is never undone.
-  let hold = 0;
   keep(() => {
-    hold++;
     for (const p of parts) {
-      p.anim?.stop();
+      p.anim?.cancel();
       p.slide?.stop();
       p.item.style.transform = "";
       p.panel.style.clipPath = "";
@@ -160,36 +156,7 @@ function start(list, signal, keep) {
     list.removeAttribute("data-autoplay-paused");
     list.style.removeProperty("--accordion-answer-min-h");
   });
-  const where = (el) => el.getBoundingClientRect().top + window.scrollY;
-  const holdStill = (trigger, change) => {
-    let last = where(trigger);
-    const id = ++hold;
-    const start = performance.now();
-    const fix = () => {
-      // Small moves add up: only take a new baseline once the page has actually scrolled.
-      const now = where(trigger);
-      if (Math.abs(now - last) >= 0.5) {
-        window.scrollBy(0, now - last);
-        last = now;
-      }
-    };
-    change();
-    fix();
-    const step = () => {
-      if (id !== hold) return;
-      fix();
-      // Hold for the length of the fold (and while anything in the list still moves), at most a second. Safari may
-      // start transitions a frame late or keep finished ones listed, so time is the main guide.
-      const moving = list.getAnimations({ subtree: true }).some((a) => a.playState === "running" || a.pending);
-      const elapsed = performance.now() - start;
-      if ((elapsed < 450 || moving) && elapsed < 1000) requestAnimationFrame(step);
-    };
-    requestAnimationFrame(step);
-  };
-
-  // An open item above the one being opened closes at once (the page scrolls by the same amount in the same frame),
-  // so the clicked question never moves; only the opening item animates. Items below close with the usual fold.
-  const above = (other, part) => other.item.compareDocumentPosition(part.item) & Node.DOCUMENT_POSITION_FOLLOWING;
+  // Opening one closes the others (when the list asks): all of them slide in the same frame.
   const show = (part) => {
     if (tabs) {
       swap(part);
@@ -197,15 +164,7 @@ function start(list, signal, keep) {
       return;
     }
     // Steps are always one at a time (swap); other lists follow their multiple-answer setting.
-    if (closeOthers)
-      for (const other of parts) {
-        if (other === part) continue;
-        if (other.item.dataset.accordionOpen === "true" && above(other, part)) {
-          other.item.setAttribute("data-accordion-instant", "");
-          requestAnimationFrame(() => requestAnimationFrame(() => other.item.removeAttribute("data-accordion-instant")));
-        }
-        set(other, false);
-      }
+    if (closeOthers) for (const other of parts) if (other !== part) set(other, false);
     set(part, true);
     showImage(part);
   };
@@ -223,7 +182,8 @@ function start(list, signal, keep) {
       }
       // Steps (tabs): the page never scrolls; the list keeps one height, so only rows below the change move.
       if (tabs) show(part);
-      else holdStill(part.trigger, () => (open ? set(part, false) : show(part)));
+      else if (open) set(part, false);
+      else show(part);
     }, { signal });
   }
 
