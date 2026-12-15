@@ -5,7 +5,7 @@
    image (Home hero and Page hero). */
 import { setup } from "./setup.js";
 
-export const COVER_IMAGES = "img[data-cover-image], img[data-field-image]";
+const COVER_IMAGES = "img[data-cover-image], img[data-field-image]";
 
 export function initCoverImages(root = document) {
   for (const img of root.querySelectorAll(COVER_IMAGES)) {

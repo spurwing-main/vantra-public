@@ -75,38 +75,36 @@ function start(list, signal, keep) {
   // closes [data-accordion-closing] keeps its text laid out so it folds away rather than vanishing.
   const still = matchMedia("(prefers-reduced-motion: reduce)");
   list.setAttribute("data-accordion-motion", "");
-  const fold = (part, open, from, after) => {
-    const { panel, item } = part;
-    const instant = !list.hasAttribute("data-accordion-ready") || still.matches;
-    item.toggleAttribute("data-accordion-closing", !open && !instant);
-    panel.style.height = "";
-    const to = open ? panel.getBoundingClientRect().height : 0;
-    if (instant || from === to) {
-      item.removeAttribute("data-accordion-closing");
-      after?.();
-      return;
-    }
-    // The browser runs the frames, not the script, so Safari keeps them even when the page is busy.
-    part.anim = panel.animate({ height: [`${from}px`, `${to}px`] }, { duration: FOLD_TIME * 1000, easing: `cubic-bezier(${EASE_FOLD})` });
-    part.anim.onfinish = () => {
-      if (item.dataset.accordionOpen !== String(open)) return;
-      item.removeAttribute("data-accordion-closing");
-      after?.();
-    };
-  };
-
   const mark = (part, open) => {
     if (!open && part.panel.contains(document.activeElement)) part.trigger.focus();
     part.inner.inert = !open;
     part.item.dataset.accordionOpen = String(open);
     part.trigger.setAttribute("aria-expanded", String(open));
   };
-  const set = (part, open) => {
-    // Where the fold is now (mid-way, if it is still moving), before the state changes the layout.
-    const from = part.panel.getBoundingClientRect().height;
-    part.anim?.cancel();
-    mark(part, open);
-    fold(part, open, from);
+  // Each change is [part, open]. Every fold's height is read before any state changes, and every new height after
+  // them all, so a click works out the page's styles twice rather than once per answer (slow on phones).
+  const set = (changes) => {
+    // Where each fold is now (mid-way, if it is still moving), before the state changes the layout.
+    const from = changes.map(([part]) => part.panel.getBoundingClientRect().height);
+    const instant = !list.hasAttribute("data-accordion-ready") || still.matches;
+    for (const [part, open] of changes) {
+      part.anim?.cancel();
+      mark(part, open);
+      part.item.toggleAttribute("data-accordion-closing", !open && !instant);
+    }
+    const to = changes.map(([part, open]) => (open ? part.panel.getBoundingClientRect().height : 0));
+    changes.forEach(([part, open], i) => {
+      const { panel, item } = part;
+      if (instant || from[i] === to[i]) {
+        item.removeAttribute("data-accordion-closing");
+        return;
+      }
+      // The browser runs the frames, not the script, so Safari keeps them even when the page is busy.
+      part.anim = panel.animate({ height: [`${from[i]}px`, `${to[i]}px`] }, { duration: FOLD_TIME * 1000, easing: `cubic-bezier(${EASE_FOLD})` });
+      part.anim.onfinish = () => {
+        if (item.dataset.accordionOpen === String(open)) item.removeAttribute("data-accordion-closing");
+      };
+    });
   };
 
   // Steps (tabs): the step changes at once, then each row that moved slides from where it was on screen to its new
@@ -119,7 +117,6 @@ function start(list, signal, keep) {
       p.slide?.stop();
       p.item.style.transform = "";
       p.panel.style.clipPath = "";
-      p.panel.style.height = "";
       p.item.removeAttribute("data-accordion-closing");
     }
     for (const p of parts) mark(p, p === target);
@@ -144,7 +141,6 @@ function start(list, signal, keep) {
       p.panel.style.clipPath = "";
       p.inner.inert = false;
       p.trigger.setAttribute("aria-expanded", "true");
-      p.panel.style.height = "";
       p.item.removeAttribute("data-accordion-open");
       p.item.removeAttribute("data-accordion-closing");
       p.image?.removeAttribute("data-step-shown");
@@ -155,6 +151,7 @@ function start(list, signal, keep) {
     list.removeAttribute("data-autoplay");
     list.removeAttribute("data-autoplay-paused");
     list.style.removeProperty("--accordion-answer-min-h");
+    list.style.removeProperty("--accordion-list-min-h");
   });
   // Opening one closes the others (when the list asks): all of them slide in the same frame.
   const show = (part) => {
@@ -164,13 +161,13 @@ function start(list, signal, keep) {
       return;
     }
     // Steps are always one at a time (swap); other lists follow their multiple-answer setting.
-    if (closeOthers) for (const other of parts) if (other !== part) set(other, false);
-    set(part, true);
+    const others = closeOthers ? parts.filter((other) => other !== part) : [];
+    set([...others.map((other) => [other, false]), [part, true]]);
     showImage(part);
   };
 
+  set(parts.map((part) => [part, false]));
   for (const part of parts) {
-    set(part, false);
     part.trigger.addEventListener("click", () => {
       const open = part.trigger.getAttribute("aria-expanded") === "true";
       if (open && tabs) {
@@ -182,7 +179,7 @@ function start(list, signal, keep) {
       }
       // Steps (tabs): the page never scrolls; the list keeps one height, so only rows below the change move.
       if (tabs) show(part);
-      else if (open) set(part, false);
+      else if (open) set([[part, false]]);
       else show(part);
     }, { signal });
   }

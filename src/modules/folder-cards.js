@@ -1,6 +1,5 @@
-/* Folder cards ([data-stack] list, [data-stack-item] cards): each card gets --i (its place, from 0) and
-   --n (the number of cards) for the CSS. The stack's height from the first card's top to the lowest card's bottom
-   goes on the list (--fc-span); the CSS lifts the stack's start so the tallest card fits on a screen with Safari's
+/* Folder cards ([data-stack] list, [data-stack-item] cards): each card gets --i (its place, from 0) for the CSS. The
+   stack's height from the first card's top to the lowest card's bottom goes on the list (--fc-span); the CSS lifts the stack's start so the tallest card fits on a screen with Safari's
    toolbar shown (100svh), keeping the drawn overlaps. Each card also gets the next card's real sticky top
    (--fc-next-top) for its settle-back, and margins (--fc-margin-top, --fc-margin-bottom) so the stack leaves as one.
    Every length is written in whole pixels: Safari snaps a stuck card to whole pixels while scrolling, and a
@@ -42,10 +41,7 @@ export function initFolderCards(root = document) {
     if (!cards.length) continue;
     setup("stack", list, ({ signal, keep }) => {
       list.setAttribute("data-stack-ready", "");
-      cards.forEach((card, i) => {
-        card.style.setProperty("--i", String(i));
-        card.style.setProperty("--n", String(cards.length));
-      });
+      cards.forEach((card, i) => card.style.setProperty("--i", String(i)));
       let width = 0;
       let first = 0;
       const update = () => {

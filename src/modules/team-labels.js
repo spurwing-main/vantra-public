@@ -5,10 +5,10 @@
    Hooks: .team-card, its .title_text name, .team-card_email-link and .team-card_linkedin-link. */
 import { setup } from "./setup.js";
 
-export const TEAM_CARDS = ".team-card";
+const TEAM_CARDS = ".team-card";
 // The Team card's default labels and its sample name; a label still at one of these is filled from the name.
-export const DEFAULT_CONTACT_LABELS = ["", "contact vantra"];
-export const DEFAULT_LINKEDIN_LABELS = ["", "vantra partners on linkedin"];
+const DEFAULT_CONTACT_LABELS = ["", "contact vantra"];
+const DEFAULT_LINKEDIN_LABELS = ["", "vantra partners on linkedin"];
 const SAMPLE_NAMES = ["", "set name"];
 
 const unset = (el, defaults) => defaults.includes((el.getAttribute("aria-label") || "").trim().toLowerCase());

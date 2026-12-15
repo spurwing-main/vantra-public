@@ -23,6 +23,7 @@ import { release, setup } from "./setup.js";
 const HEAD = '[data-heading-reveal]:not([data-heading-reveal="off" i], [data-heading-reveal="false" i])';
 const SKIP = '.w-condition-invisible, [data-reveal="off"]';
 const RISE = { opacity: "0", transform: "translateY(1.5rem)" };
+const HEADING = { duration: 1, stagger: 0.05, delay: 0.2, margin: "0px 0px -15% 0px" };
 
 // A group's items: its direct children, or the collection items inside a collection list child.
 export function groupItems(group) {
@@ -52,19 +53,17 @@ export function initReveal(root = document) {
     const reveal = token("--motion-reveal");
     const stagger = token("--motion-stagger");
     const intro = token("--motion-intro");
-    const started = [];
+    // Every element given a start state, once each, so each is let go once when the reveal stops.
+    const started = new Set();
     keep(() => started.forEach(letGo));
 
     const play = (elements, start, keyframes, options) => {
       const list = [...elements];
-      started.push(...list);
+      for (const el of list) started.add(el);
       const animation = from(list, start, keyframes, options);
       keep(() => {
         animation?.cancel();
-        for (const el of list) {
-          letGo(el);
-          for (const key of Object.keys(keyframes)) el.style[key] = "";
-        }
+        for (const el of list) for (const key of Object.keys(keyframes)) el.style[key] = "";
       });
     };
     const late = { duration: reveal, ease: EASE, delay: spread(stagger, { startDelay: 0.6 }) };
@@ -76,12 +75,14 @@ export function initReveal(root = document) {
     play(shown('[data-reveal="media"]'),
       { transform: "scale(1.06)" }, { transform: ["scale(1.06)", "scale(1)"] }, { duration: intro, ease: EASE_EVEN });
 
-    const singles = [...root.querySelectorAll('[data-reveal=""]')].filter((el) => !el.closest(SKIP) && fresh(el));
+    // An element inside a group comes in with the group only: played twice, the About figures came in out of order.
+    const singles = [...root.querySelectorAll('[data-reveal=""]')]
+      .filter((el) => !el.closest(SKIP) && !el.parentElement.closest('[data-reveal="group"]') && fresh(el));
     const groups = [...root.querySelectorAll('[data-reveal="group"]')].filter((el) => !el.closest(SKIP) && fresh(el));
     const items = new Map([...singles.map((el) => [el, [el]]), ...groups.map((el) => [el, groupItems(el)])]);
     for (const list of items.values()) for (const el of list) {
       hold(el, RISE);
-      started.push(el);
+      started.add(el);
     }
     keep(inViewBatch(items.keys(), (batch) => {
       play(batch.flatMap((target) => items.get(target)), RISE,
@@ -98,7 +99,7 @@ export function initReveal(root = document) {
 }
 
 // The text a heading reads as, before it is split: a line break counts as a space, soft hyphens drop.
-export function headingText(el) {
+function headingText(el) {
   const copy = el.cloneNode(true);
   for (const br of copy.querySelectorAll("br")) br.replaceWith(" ");
   return copy.textContent.replace(/\u00ad/g, "").replace(/\s+/g, " ").trim();
@@ -114,7 +115,6 @@ function nameHeading(h, keep) {
 }
 
 function splitHeading(h, splitText, keep) {
-  const cfg = (window.headingReveal ||= { duration: 1, stagger: 0.05, delay: 0.2, margin: "0px 0px -15% 0px" });
   h.setAttribute("data-heading-split", "");
   keep(() => h.removeAttribute("data-heading-split"));
   nameHeading(h, keep);
@@ -127,9 +127,9 @@ function splitHeading(h, splitText, keep) {
     played = true;
     const risen = words;
     const animation = animate(risen, { transform: ["translateY(130%)", "translateY(0%)"] }, {
-      duration: cfg.duration,
+      duration: HEADING.duration,
       ease: EASE,
-      delay: spread(cfg.stagger, { startDelay: hero ? cfg.delay : 0 }),
+      delay: spread(HEADING.stagger, { startDelay: hero ? HEADING.delay : 0 }),
     });
     keep(() => {
       animation.cancel();
@@ -157,6 +157,6 @@ function splitHeading(h, splitText, keep) {
     keep(inView(h, () => {
       go = true;
       if (!played) rise();
-    }, { margin: cfg.margin }));
+    }, { margin: HEADING.margin }));
   }
 }

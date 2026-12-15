@@ -7,7 +7,8 @@ project.modules = Object.fromEntries(modules.map((module) => [module.name, modul
 
 async function start() {
   await bootModules(modules);
-  console.log(`[${namespace}] JS ready`, {
+  // Staging and local only, like the loader's bundle-loaded line: the client's domain stays quiet.
+  if (project.boot.devMode) console.log(`[${namespace}] JS ready`, {
     modules: Object.keys(project.modules),
   });
 }

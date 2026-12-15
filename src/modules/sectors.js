@@ -99,6 +99,8 @@ function start(list, panels, signal, keep) {
   open(panels[0]);
   size();
   keep(new ResizeObserver(size)).observe(list);
+  // Crossing 768px eases the closed panels to their new width after the list has resized: measure again once they land.
+  list.addEventListener("transitionend", (event) => { if (event.propertyName === "flex-basis") size(); }, { signal });
   list.setAttribute("data-sectors-ready", "");
   keep(() => {
     clearTimeout(timer);

@@ -18,7 +18,7 @@ describe("site entry", () => {
     Object.defineProperty(document, "readyState", { configurable: true, value: "complete" });
     document.documentElement.className = "";
     document.documentElement.dataset.projectNamespace = "vantra";
-    window.vantra = { boot: { ready: vi.fn() } };
+    window.vantra = { boot: { ready: vi.fn(), devMode: true } };
   });
 
   it("logs when all module start attempts finish", async () => {

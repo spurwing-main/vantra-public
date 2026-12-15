@@ -1,5 +1,5 @@
 // Nav: dropdowns and the phone menu (below 992px). The script only sets state:
-// data-menu-open on .nav, data-open on each group, aria-expanded on each button.
+// data-menu-open on .nav (data-nav-menu-open on <html> while open), data-open on each group, aria-expanded on each button.
 // Each nav starts once (setup.js). The look and movement are in the misc CSS. The Edit nav page lays everything open instead.
 import { setup } from "./setup.js";
 
@@ -89,11 +89,15 @@ function start(nav, signal, keep) {
   }
 
   // Phone menu: focus moves into it, stays in the nav while it is open and returns to the
-  // button when it closes. The page behind does not scroll (CSS on data-menu-open).
+  // button when it closes. The page behind does not scroll (CSS on html[data-nav-menu-open]).
   const menuOpen = () => nav.dataset.menuOpen === "true";
   const setMenu = (open, returnFocus = true) => {
     const wasOpen = menuOpen();
     nav.dataset.menuOpen = String(open);
+    // Also on <html>, for the CSS that stops the page behind from scrolling: keyed on the nav (html:has()) it
+    // restyled the whole page on every open and close. Not data-menu-open: rules with :not([data-menu-open]) would
+    // restyle everything under whatever carries that name.
+    document.documentElement.toggleAttribute("data-nav-menu-open", open);
     toggle.setAttribute("aria-expanded", String(open));
     // Brief us stays in the bar on phones; only the list (the menu's first part) closes.
     menu.firstElementChild.inert = !desktop() && !open;

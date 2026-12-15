@@ -137,7 +137,7 @@ describe("small modules", () => {
     expect(panels[0].dataset.open).toBe("false");
   });
 
-  it("numbers the folder cards with --i and --n, collection items included", () => {
+  it("numbers the folder cards with --i, collection items included", () => {
     document.body.innerHTML = `<div data-stack><div class="w-dyn-list"><div class="w-dyn-items">
       <div class="w-dyn-item" data-stack-item></div><div class="w-dyn-item" data-stack-item></div><div class="w-dyn-item" data-stack-item></div>
       </div></div></div>`;
@@ -145,7 +145,6 @@ describe("small modules", () => {
     initFolderCards();
     const cards = document.querySelectorAll("[data-stack-item]");
     expect([...cards].map((c) => c.style.getPropertyValue("--i"))).toEqual(["0", "1", "2"]);
-    expect(cards[2].style.getPropertyValue("--n")).toBe("3");
     expect(document.querySelector("[data-stack]").hasAttribute("data-stack-ready")).toBe(true);
   });
 
