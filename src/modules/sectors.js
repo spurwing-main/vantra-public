@@ -43,11 +43,27 @@ function start(list, panels, signal, keep) {
     }
   };
 
+  // Phones: opening a panel below the open one closes that one above it, which lifts the tapped panel by the
+  // difference. If that would carry its name under the nav, the page glides up with it, so it ends just below the
+  // nav. The browser's own scroll adjustment stays off on the list: following every frame of the fold shook on iPhone.
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  const keepInView = (target) => {
+    if (wide.matches) return;
+    const current = panels.find(isOpen);
+    if (!current || current === target || panels.indexOf(current) > panels.indexOf(target)) return;
+    const lift = current.getBoundingClientRect().height - target.getBoundingClientRect().height;
+    const navBottom = document.querySelector("[data-nav]")?.getBoundingClientRect().bottom ?? 0;
+    const room = parseFloat(getComputedStyle(list).rowGap) || 0;
+    const over = navBottom + room - (target.getBoundingClientRect().top - lift);
+    if (over > 0) scrollBy({ top: -over, behavior: still.matches ? "instant" : "smooth" });
+  };
+
   panels.forEach((panel, index) => {
     const toggle = toggleOf(panel);
     if (toggle) {
       toggle.addEventListener("click", () => {
         clearTimeout(timer);
+        keepInView(panel);
         open(panel);
         panel.querySelector("[data-sector-content] a")?.focus({ preventScroll: true });
       }, { signal });

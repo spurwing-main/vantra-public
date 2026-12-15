@@ -6,6 +6,9 @@ import { initHeroVideo } from "./hero-video.js";
 import { initCoverImages } from "./cover-images.js";
 import { initContactLinks } from "./contact-links.js";
 import { initTeamLabels } from "./team-labels.js";
+// Every page reveals, so the reveal and Motion come with the bundle: fetched lazily they added two downloads one
+// after another before anything could show, which on a phone ran past the loader's wait.
+import { initReveal } from "./reveal.js";
 
 // Start a module from its own file, only when `hook` matches something on the page.
 // Tell the loader every start state is set.
@@ -37,6 +40,6 @@ export const modules = [
   {
     name: "reveal",
     init: (root = document) => lazy('[data-reveal]:not([data-reveal="off"]), [data-heading-reveal]:not([data-heading-reveal="off" i], [data-heading-reveal="false" i])',
-      async () => (await import("./reveal.js")).initReveal)(root).finally(ready),
+      async () => initReveal)(root).finally(ready),
   },
 ];

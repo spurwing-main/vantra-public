@@ -16,7 +16,7 @@
    set once before the first split so re-splits leave it alone, and removed again on revert.
    CSS hides content while html.vantra-loading; once this has set every start state, the bundle tells
    the loader, which swaps it for vantra-ready. Reduced motion skips all of it. splitText loads only
-   when the page has a heading to split. */
+   when the page has a heading to split, and starts loading as soon as the reveal starts. */
 import { animate, inView, stagger as spread } from "motion";
 import { EASE, EASE_EVEN, from, hold, inViewBatch, letGo, token } from "./motion.js";
 import { release, setup } from "./setup.js";
@@ -37,6 +37,8 @@ export function initReveal(root = document) {
   return setup("reveal", root, async ({ keep, signal }) => {
     const motion = matchMedia("(prefers-reduced-motion: no-preference)");
     if (!motion.matches) return;
+    // Start splitText's download now, alongside everything else, not after the other reveals are set.
+    const splitting = root.querySelector(HEAD) ? import("./split-text.js") : null;
     motion.addEventListener("change", () => {
       if (!motion.matches) release(root, "reveal");
     }, { signal });
@@ -88,8 +90,8 @@ export function initReveal(root = document) {
     }, { margin: "0px 0px -12% 0px", amount: 0 }));
 
     const headings = [...root.querySelectorAll(HEAD)].filter(fresh);
-    if (headings.length) {
-      const { splitText } = await import("./split-text.js");
+    if (headings.length && splitting) {
+      const { splitText } = await splitting;
       if (signal.aborted) return;
       for (const h of headings) splitHeading(h, splitText, keep);
     }
