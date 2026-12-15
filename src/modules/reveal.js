@@ -120,6 +120,7 @@ function splitHeading(h, splitText, keep) {
   nameHeading(h, keep);
   const hero = h.dataset.headingReveal === "hero";
   let played = false;
+  let finished = false;
   let go = hero;
   let words = [];
   const rise = () => {
@@ -137,15 +138,19 @@ function splitHeading(h, splitText, keep) {
         word.style.transform = "";
       }
     });
-    animation.then(() => risen.forEach(letGo));
+    animation.then(() => {
+      finished = true;
+      risen.forEach(letGo);
+    });
     return animation;
   };
-  // Splits again when the width changes or a font loads; a heading that has risen stays up.
+  // Splits again when the width changes or a font loads. A heading that has risen stays up; one split again mid-rise
+  // (a web font arriving) rises again from the start with its new words, instead of snapping to rest in one frame.
   const split = splitText(h, (result) => {
     words = result.words;
-    if (played) return;
+    if (finished) return;
     for (const word of words) hold(word, { transform: "translateY(130%)" });
-    if (go) return rise();
+    if (go || played) return rise();
   }, { wordClass: "heading-reveal_word", lineClass: "heading-reveal_line heading-reveal_mask" });
   keep(() => split?.revert());
   if (!hero) {

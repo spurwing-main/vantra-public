@@ -44,18 +44,22 @@ function start(list, panels, signal, keep) {
   };
 
   // Phones: opening a panel below the open one closes that one above it, which lifts the tapped panel by the
-  // difference. If that would carry its name under the nav, the page glides up with it, so it ends just below the
-  // nav. The browser's own scroll adjustment stays off on the list: following every frame of the fold shook on iPhone.
-  const still = matchMedia("(prefers-reduced-motion: reduce)");
-  const keepInView = (target) => {
-    if (wide.matches) return;
+  // difference. If that would carry its name under the nav, the panel above closes at once and the page moves up by
+  // the same amount in that frame, so the tapped panel stays exactly where it was and opens from there. (A smooth
+  // scroll raced the 600ms fold: the panel dipped under the nav, dropped and climbed back.) The browser's own scroll
+  // adjustment stays off on the list: following every frame of the fold shook on iPhone.
+  const openKeepingPlace = (target) => {
     const current = panels.find(isOpen);
-    if (!current || current === target || panels.indexOf(current) > panels.indexOf(target)) return;
+    if (wide.matches || !current || current === target || panels.indexOf(current) > panels.indexOf(target)) return open(target);
     const lift = current.getBoundingClientRect().height - target.getBoundingClientRect().height;
     const navBottom = document.querySelector("[data-nav]")?.getBoundingClientRect().bottom ?? 0;
     const room = parseFloat(getComputedStyle(list).rowGap) || 0;
-    const over = navBottom + room - (target.getBoundingClientRect().top - lift);
-    if (over > 0) scrollBy({ top: -over, behavior: still.matches ? "instant" : "smooth" });
+    if (target.getBoundingClientRect().top - lift >= navBottom + room) return open(target);
+    current.style.transition = "none";
+    open(target);
+    void current.offsetHeight;
+    scrollBy({ top: -lift, behavior: "instant" });
+    requestAnimationFrame(() => { current.style.transition = ""; });
   };
 
   panels.forEach((panel, index) => {
@@ -63,8 +67,7 @@ function start(list, panels, signal, keep) {
     if (toggle) {
       toggle.addEventListener("click", () => {
         clearTimeout(timer);
-        keepInView(panel);
-        open(panel);
+        openKeepingPlace(panel);
         panel.querySelector("[data-sector-content] a")?.focus({ preventScroll: true });
       }, { signal });
       // Arrow keys move focus to the next closed panel in that direction.

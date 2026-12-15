@@ -24,6 +24,12 @@ function start(nav, signal, keep) {
   let openGroup = null;
   let timer;
 
+  // The skip link moves focus to the main content: Webflow's own handling of a same-page link only scrolls, so the
+  // next Tab went back to the logo.
+  const skip = nav.querySelector('a[href="#main"]');
+  const main = document.getElementById("main");
+  if (skip && main) skip.addEventListener("click", () => main.focus({ preventScroll: true }), { signal });
+
   groups.forEach((group, index) => {
     const panel = panelOf(group);
     panel.id ||= `nav-panel-${index + 1}`;
