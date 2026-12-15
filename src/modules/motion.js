@@ -3,6 +3,10 @@ import { animate, inView } from "motion";
 
 export const EASE = [0.16, 1, 0.3, 1]; // expo.out, the CSS --ease-out
 export const EASE_EVEN = [0.5, 1, 0.89, 1]; // power2.out: a long, even settle
+// Folds and slides that must read as one even movement on iPhone (FAQ answers, step rows): CSS ease over 400ms. The
+// steep expo.out covered most of the distance in the first two frames, which read as a jump.
+export const EASE_FOLD = [0.25, 0.1, 0.25, 1];
+export const FOLD_TIME = 0.4;
 
 // A motion token (--motion-reveal and the like) in seconds; it may be written in ms or s.
 export function token(name, fallback = 0) {

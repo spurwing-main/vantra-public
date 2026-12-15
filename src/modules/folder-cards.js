@@ -3,18 +3,21 @@
    goes on the list (--fc-span); the CSS lifts the stack's start so the tallest card fits on a screen with Safari's
    toolbar shown (100svh), keeping the drawn overlaps. Each card also gets the next card's real sticky top
    (--fc-next-top) for its settle-back, and margins (--fc-margin-top, --fc-margin-bottom) so the stack leaves as one.
+   Every length is written in whole pixels: Safari snaps a stuck card to whole pixels while scrolling, and a
+   fraction left over made the cards shake a pixel or more each frame (WebKit 320439).
    Runs again only when the cards or the stack's place change: Safari's toolbar showing or hiding while scrolling
    changes neither, so nothing moves mid-scroll. */
 import { setup } from "./setup.js";
 
 const topOf = (card) => parseFloat(getComputedStyle(card).top);
+const px = (n) => `${Math.round(n)}px`;
 
 function measure(list, cards) {
   let tops = cards.map(topOf);
   const span = Math.max(...cards.map((card, i) => tops[i] - tops[0] + card.offsetHeight));
-  list.style.setProperty("--fc-span", `${span}px`);
+  list.style.setProperty("--fc-span", px(span));
   cards.forEach((card, i) => {
-    if (cards[i + 1]) card.style.setProperty("--fc-next-top", getComputedStyle(cards[i + 1]).top);
+    if (cards[i + 1]) card.style.setProperty("--fc-next-top", px(topOf(cards[i + 1])));
   });
   // Leave as one: each card's margin box ends where the lowest card ends (its bottom margin is the distance to that
   // card's bottom, cards may differ in height; cancelled by the next card's negative top margin), so all reach the
@@ -26,9 +29,9 @@ function measure(list, cards) {
   cards.forEach((card, i) => {
     const after = sticky ? last - ends[i] : 0;
     const before = sticky && i ? last - ends[i - 1] : 0;
-    if (after) card.style.setProperty("--fc-margin-bottom", `${after}px`);
+    if (Math.round(after)) card.style.setProperty("--fc-margin-bottom", px(after));
     else card.style.removeProperty("--fc-margin-bottom");
-    if (before) card.style.setProperty("--fc-margin-top", `${-before}px`);
+    if (Math.round(before)) card.style.setProperty("--fc-margin-top", px(-before));
     else card.style.removeProperty("--fc-margin-top");
   });
 }

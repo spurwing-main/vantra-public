@@ -1,5 +1,5 @@
 import { animate } from "motion";
-import { EASE, token } from "./motion.js";
+import { EASE_FOLD, FOLD_TIME } from "./motion.js";
 import { setup } from "./setup.js";
 
 // Accordions (FAQ lists and How we work steps): each list ([data-accordion="component"])
@@ -87,7 +87,7 @@ function start(list, signal, keep) {
       return;
     }
     // The browser runs the frames, not the script, so Safari keeps them even when the page is busy.
-    part.anim = panel.animate({ height: [`${from}px`, `${to}px`] }, { duration: token("--motion-base", 0.3) * 1000, easing: `cubic-bezier(${EASE})` });
+    part.anim = panel.animate({ height: [`${from}px`, `${to}px`] }, { duration: FOLD_TIME * 1000, easing: `cubic-bezier(${EASE_FOLD})` });
     part.anim.onfinish = () => {
       if (item.dataset.accordionOpen !== String(open)) return;
       item.removeAttribute("data-accordion-closing");
@@ -124,7 +124,7 @@ function start(list, signal, keep) {
     }
     for (const p of parts) mark(p, p === target);
     if (!list.hasAttribute("data-accordion-ready") || still.matches) return;
-    const options = { duration: token("--motion-base", 0.3), ease: EASE };
+    const options = { duration: FOLD_TIME, ease: EASE_FOLD };
     parts.forEach((p, i) => {
       const by = before[i] - p.item.getBoundingClientRect().top;
       if (Math.abs(by) >= 0.5) p.slide = animate(p.item, { transform: [`translateY(${by}px)`, "none"] }, options);
