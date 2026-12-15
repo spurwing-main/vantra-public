@@ -107,9 +107,16 @@ function start(nav, signal, keep) {
 
   toggle.addEventListener("click", () => setMenu(!menuOpen()), { signal });
 
+  // A link within this page closes the menu. A link to another page leaves it as it is: the page change fades it
+  // away with the page you leave (closing it first showed the page behind through the menu as it went). Back to a
+  // page kept by the browser, the menu is closed.
   menu.addEventListener("click", (event) => {
-    if (menuOpen() && event.target.closest("a[href]")) setMenu(false, false);
+    const link = event.target.closest("a[href]");
+    if (!menuOpen() || !link) return;
+    const to = new URL(link.href, location.href);
+    if (to.origin === location.origin && to.pathname === location.pathname) setMenu(false, false);
   }, { signal });
+  addEventListener("pageshow", (event) => { if (event.persisted && menuOpen()) setMenu(false, false); }, { signal });
 
   nav.addEventListener("keydown", (event) => {
     if (event.key !== "Tab" || !menuOpen()) return;
