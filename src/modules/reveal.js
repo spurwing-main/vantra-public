@@ -41,6 +41,13 @@ export function initReveal(root = document) {
       if (!motion.matches) release(root, "reveal");
     }, { signal });
 
+    // A slow load: the loader has already shown the page (its time ran out before this arrived). What is on screen or
+    // above it stays as it is, never hidden again to play its entrance: that read as a flash on iPhone. What is further
+    // down still comes in as it scrolls into view.
+    const html = document.documentElement;
+    const shownAlready = html.classList.contains(`${html.dataset.projectNamespace}-ready`);
+    const fresh = (el) => !shownAlready || el.getBoundingClientRect().top >= innerHeight;
+
     const reveal = token("--motion-reveal");
     const stagger = token("--motion-stagger");
     const intro = token("--motion-intro");
@@ -60,7 +67,7 @@ export function initReveal(root = document) {
       });
     };
     const late = { duration: reveal, ease: EASE, delay: spread(stagger, { startDelay: 0.6 }) };
-    const shown = (sel) => [...root.querySelectorAll(sel)].filter((el) => !el.closest(SKIP));
+    const shown = (sel) => [...root.querySelectorAll(sel)].filter((el) => !el.closest(SKIP) && fresh(el));
     play(shown('[data-reveal="intro"]'),
       { opacity: "0", transform: "translateY(1rem)" }, { opacity: [0, 1], transform: ["translateY(1rem)", "translateY(0rem)"] }, late);
     play(shown('[data-reveal="intro-x"]'),
@@ -68,8 +75,8 @@ export function initReveal(root = document) {
     play(shown('[data-reveal="media"]'),
       { transform: "scale(1.06)" }, { transform: ["scale(1.06)", "scale(1)"] }, { duration: intro, ease: EASE_EVEN });
 
-    const singles = [...root.querySelectorAll('[data-reveal=""]')].filter((el) => !el.closest(SKIP));
-    const groups = [...root.querySelectorAll('[data-reveal="group"]')].filter((el) => !el.closest(SKIP));
+    const singles = [...root.querySelectorAll('[data-reveal=""]')].filter((el) => !el.closest(SKIP) && fresh(el));
+    const groups = [...root.querySelectorAll('[data-reveal="group"]')].filter((el) => !el.closest(SKIP) && fresh(el));
     const items = new Map([...singles.map((el) => [el, [el]]), ...groups.map((el) => [el, groupItems(el)])]);
     for (const list of items.values()) for (const el of list) {
       hold(el, RISE);
@@ -80,7 +87,7 @@ export function initReveal(root = document) {
         { opacity: [0, 1], transform: ["translateY(1.5rem)", "translateY(0rem)"] }, { duration: reveal, ease: EASE, delay: spread(stagger) });
     }, { margin: "0px 0px -12% 0px", amount: 0 }));
 
-    const headings = [...root.querySelectorAll(HEAD)];
+    const headings = [...root.querySelectorAll(HEAD)].filter(fresh);
     if (headings.length) {
       const { splitText } = await import("./split-text.js");
       if (signal.aborted) return;
