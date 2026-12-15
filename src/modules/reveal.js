@@ -1,8 +1,7 @@
 /* Reveals (Motion and Motion+ splitText, eased like the CSS --ease-out):
    - [data-heading-reveal]: each line is a mask (heading-reveal_mask, clipped in CSS with room for descenders)
      and its words rise into it, 50ms apart, when 15% into the screen. ="hero" plays on load after 0.2s;
-     it is not hidden by CSS first (it is the page's largest text): its words are hidden in the frame they
-     are split, then rise. ="off", or "False" from a Title with Reveal off, opts out.
+     CSS keeps it hidden while loading, like every title (shown first, it flashed whole before rising). ="off", or "False" from a Title with Reveal off, opts out.
    - [data-reveal="intro"] rises 1rem and fades in, [data-reveal="intro-x"] slides in from the left,
      80ms apart, from 0.6s; [data-reveal="media"] settles from 1.06 to 1.
    - [data-reveal] (empty) fades in and rises 1.5rem when its top passes 88% of the screen, once;
