@@ -89,10 +89,13 @@ export function initReveal(root = document) {
         { opacity: [0, 1], transform: ["translateY(1.5rem)", "translateY(0rem)"] }, { duration: reveal, ease: EASE, delay: spread(stagger) });
     }, { margin: "0px 0px -12% 0px", amount: 0 }));
 
-    const headings = [...root.querySelectorAll(HEAD)].filter(fresh);
-    if (headings.length && splitting) {
+    // Headings are chosen once splitText has arrived, not before: on a slow phone the loader can show the page while it
+    // downloads, and a heading split then on screen was seen whole, hidden and risen again (Tim, 16 December).
+    if (root.querySelector(HEAD) && splitting) {
       const { splitText } = await splitting;
       if (signal.aborted) return;
+      const shownNow = html.classList.contains(`${html.dataset.projectNamespace}-ready`);
+      const headings = [...root.querySelectorAll(HEAD)].filter((el) => !shownNow || el.getBoundingClientRect().top >= innerHeight);
       for (const h of headings) splitHeading(h, splitText, keep);
     }
   });
