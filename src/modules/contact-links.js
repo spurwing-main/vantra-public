@@ -1,9 +1,10 @@
 // Contact links: a link marked [data-contact-link] that shows an email address or a phone number takes its
 // mailto: or tel: from the words it shows, so an editor changes the visible text once and the link follows.
 // Any other text (LinkedIn, "Email us") keeps the link set in the Designer.
-// Every email link also copies its address when clicked (William's QA, 16 Dec: with no mail app set up, a mailto
-// link does nothing): the link shows "Email copied" for two seconds ([data-copied], drawn in CSS) and a screen
-// reader hears it; the mail app still opens where there is one.
+// On a computer (a mouse or trackpad), clicking an email link copies its address instead of opening the mail app
+// (William's QA, 16 Dec: with no mail app set up, a mailto link does nothing; Tim: copy, not both): the link shows
+// "Email copied" for two seconds ([data-copied], drawn in CSS) and a screen reader hears it. On a phone a tap opens
+// the mail app as before.
 import { setup } from "./setup.js";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -40,9 +41,11 @@ export function initContactLinks(root = document) {
   for (const el of root.querySelectorAll('a[href^="mailto:"]')) {
     setup("copyEmail", el, ({ signal, keep }) => {
       let timer;
-      el.addEventListener("click", () => {
+      el.addEventListener("click", (event) => {
+        if (!matchMedia("(hover: hover) and (pointer: fine)").matches || !navigator.clipboard) return;
+        event.preventDefault();
         const address = decodeURIComponent(el.getAttribute("href").slice(7).split("?")[0]);
-        navigator.clipboard?.writeText(address).then(() => {
+        navigator.clipboard.writeText(address).then(() => {
           el.setAttribute("data-copied", "");
           announce(`${address} copied`);
           clearTimeout(timer);
