@@ -1,6 +1,9 @@
 // Contact links: a link marked [data-contact-link] that shows an email address or a phone number takes its
 // mailto: or tel: from the words it shows, so an editor changes the visible text once and the link follows.
 // Any other text (LinkedIn, "Email us") keeps the link set in the Designer.
+// Every email link also copies its address when clicked (William's QA, 16 Dec: with no mail app set up, a mailto
+// link does nothing): the link shows "Email copied" for two seconds ([data-copied], drawn in CSS) and a screen
+// reader hears it; the mail app still opens where there is one.
 import { setup } from "./setup.js";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -15,11 +18,41 @@ export function contactHref(text) {
   return dial.replace(/\D/g, "").length >= 7 ? `tel:${dial}` : null;
 }
 
+let status;
+const announce = (text) => {
+  if (!status) {
+    status = document.createElement("span");
+    status.setAttribute("role", "status");
+    status.style.cssText = "position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap";
+    document.body.append(status);
+  }
+  status.textContent = "";
+  requestAnimationFrame(() => { status.textContent = text; });
+};
+
 export function initContactLinks(root = document) {
   for (const el of root.querySelectorAll("a[data-contact-link]")) {
     setup("contactLink", el, () => {
       const href = contactHref(el.textContent);
       if (href && el.getAttribute("href") !== href) el.setAttribute("href", href);
+    });
+  }
+  for (const el of root.querySelectorAll('a[href^="mailto:"]')) {
+    setup("copyEmail", el, ({ signal, keep }) => {
+      let timer;
+      el.addEventListener("click", () => {
+        const address = decodeURIComponent(el.getAttribute("href").slice(7).split("?")[0]);
+        navigator.clipboard?.writeText(address).then(() => {
+          el.setAttribute("data-copied", "");
+          announce(`${address} copied`);
+          clearTimeout(timer);
+          timer = setTimeout(() => el.removeAttribute("data-copied"), 2000);
+        }, () => {});
+      }, { signal });
+      keep(() => {
+        clearTimeout(timer);
+        el.removeAttribute("data-copied");
+      });
     });
   }
 }

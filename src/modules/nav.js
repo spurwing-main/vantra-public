@@ -48,13 +48,13 @@ function start(nav, signal, keep) {
     const trigger = triggerOf(group);
     const panel = panelOf(group);
 
-    // With a mouse on desktop, hovering opens a group after a 300ms rest (menus wait 300 to 500ms, so a pointer
-    // passing over the bar does not flash it open); leaving closes it after 120ms, so crossing the gap between
+    // With a mouse on desktop, hovering opens a group after a 150ms rest (300ms felt slow, William's QA 16 Dec; at
+    // 80ms a pointer passing over the bar flashed it open); leaving closes it after 120ms, so crossing the gap between
     // the button and the list never closes and reopens it.
     group.addEventListener("mouseenter", () => {
       if (!mouse()) return;
       clearTimeout(timer);
-      timer = setTimeout(() => showGroup(group), openGroup ? 0 : 300);
+      timer = setTimeout(() => showGroup(group), openGroup ? 0 : 150);
     }, { signal });
     group.addEventListener("mouseleave", () => {
       if (!mouse()) return;
