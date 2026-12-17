@@ -91,8 +91,10 @@ export function initReveal(root = document) {
 
     // Headings are chosen once splitText has arrived, not before: on a slow phone the loader can show the page while it
     // downloads, and a heading split then on screen was seen whole, hidden and risen again (Tim, 16 December).
+    // They also wait for the fonts: arriving from another page the bundle is cached and ran first, so a font landing
+    // mid-rise split the heading again and it rose twice (Tim, 17 December).
     if (root.querySelector(HEAD) && splitting) {
-      const { splitText } = await splitting;
+      const [{ splitText }] = await Promise.all([splitting, document.fonts?.ready]);
       if (signal.aborted) return;
       const shownNow = html.classList.contains(`${html.dataset.projectNamespace}-ready`);
       const headings = [...root.querySelectorAll(HEAD)].filter((el) => !shownNow || el.getBoundingClientRect().top >= innerHeight);
